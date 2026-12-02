@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SHEMOVES</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <!-- barra fixa: semana + dias do treino + progresso -->
+    <header class="top">
+      <div class="topbar">
+        <div class="brand">SHE<b>MOVES</b></div>
+        <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo"></div>
+      </div>
+      <nav class="days" id="days" aria-label="Treino do dia"></nav>
+      <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
+    </header>
+
+    <div class="intro">
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1 id="titulo"></h1>
+    </div>
+
+    <details class="guide">
+      <summary>Orientações gerais</summary>
+      <ul id="orientacoes"></ul>
+    </details>
+
+    <main id="app"></main>
+
+    <div class="foot">
+      <span>Cargas e séries ficam salvas neste navegador.</span>
+      <span class="row" id="resetBox"><button type="button" id="resetBtn">Zerar este treino</button></span>
+    </div>
+  </div>
+
+  <div class="timer" id="timer" hidden>
+    <div class="in">
+      <div class="t" id="tVal">0:00</div>
+      <div class="lbl" id="tLbl">Descanso</div>
+      <button type="button" id="tPlus">+15s</button>
+      <button type="button" id="tStop">Fechar</button>
+    </div>
+  </div>
+
+  <!-- 1) dados dos treinos  2) lógica do app -->
+  <script src="js/treinos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
