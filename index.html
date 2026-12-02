@@ -13,28 +13,39 @@
     <!-- barra fixa: semana + dias do treino + progresso -->
     <header class="top">
       <div class="topbar">
+        <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
         <div class="brand">SHE<b>MOVES</b></div>
-        <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo"></div>
+        <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo" data-only="treino"></div>
+        <div class="view-name" data-only="relatorio">Relatório</div>
       </div>
-      <nav class="days" id="days" aria-label="Treino do dia"></nav>
-      <div class="prog"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
+      <nav class="menu" id="menu" hidden aria-label="Menu">
+        <button type="button" data-view="treino">Treino do dia <small>séries, cargas e cronômetro</small></button>
+        <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
+        <button type="button" id="menuPdf">Exportar relatório em PDF <small>os 4 treinos, para salvar ou enviar</small></button>
+      </nav>
+      <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
+      <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
     </header>
 
-    <div class="intro">
+    <main id="relatorio" data-only="relatorio"></main>
+
+    <div class="intro" data-only="treino">
       <div class="eyebrow" id="eyebrow"></div>
       <h1 id="titulo"></h1>
     </div>
 
-    <details class="guide">
+    <details class="guide" data-only="treino">
       <summary>Orientações gerais</summary>
       <ul id="orientacoes"></ul>
     </details>
 
-    <main id="app"></main>
+    <main id="app" data-only="treino"></main>
 
     <div class="foot">
       <span>Cargas e séries ficam salvas neste navegador.</span>
-      <span class="row" id="resetBox"><button type="button" id="resetBtn">Zerar este treino</button></span>
+      <span class="row" id="resetBox" data-only="treino"><button type="button" id="resetBtn">Zerar este treino</button></span>
     </div>
   </div>
 

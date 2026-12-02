@@ -28,6 +28,14 @@ function contagem(k, sem) {
   return { ok, tot };
 }
 
+// Guarda o dia em que você treinou (ao marcar uma série ou anotar uma carga).
+// Fica em semanas[n].datas, ex.: ['2026-12-02'].
+const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
+function registrarDia(d) { d.datas ||= []; const h = hoje(); if (!d.datas.includes(h)) d.datas.push(h); }
+
+// Tela aberta: 'treino' (padrão) ou 'relatorio'
+if (store.view !== 'relatorio') store.view = 'treino';
+
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,6 +45,8 @@ const acharExercicio = id => { for (const b of treinoAtual().blocos) for (const 
 
 // ---------- render ----------
 function render() {
+  document.body.dataset.tela = store.view;
+  if (store.view === 'relatorio') { renderRelatorio(); return; }
   const T = treinoAtual(), est = estadoTreino(), sem = store.semana;
   const d = semanaDados(sem), anterior = est.semanas[sem - 1];
 
@@ -100,8 +110,117 @@ function atualizarProgresso() {
   $('progTxt').textContent = `Sem ${store.semana} · ${ok}/${tot} séries · ${dias}/${CHAVES.length} treinos`;
 }
 
+// ---------- relatório de cargas ----------
+// Segue o modelo do PDF: Exercício | Séries/Repetições | "Série 1 - Carga: [__] kg"…,
+// com uma coluna por semana para ver a progressão.
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+const fmtKg = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const fmtDelta = n => (n > 0 ? '+' : n < 0 ? '−' : '') + fmtKg(Math.abs(n)) + ' kg';
+const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function fmtData(iso) { const [a, m, d] = iso.split('-').map(Number); return `${DIAS_SEM[new Date(a, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; }
+
+// paraPdf = true: versão para exportar (todos os treinos, sem botões)
+function renderRelatorio(paraPdf) {
+  document.title = 'SHEMOVES · Relatório';
+  if (!TREINOS[store.relTreino]) store.relTreino = store.treino;
+  const k = store.relTreino, T = TREINOS[k], semanas = Array.from({ length: TOTAL_SEMANAS }, (_, i) => i + 1);
+  const dadosSem = (kk, n) => estadoDe(kk).semanas[n] || {};
+
+  // 1) Dias treinados (todos os treinos)
+  const dias = {}; let semData = [];
+  CHAVES.forEach(kk => semanas.forEach(n => {
+    const c = contagem(kk, n), dd = dadosSem(kk, n), temKg = Object.keys(dd.kg || {}).length;
+    if (!c.ok && !temKg) return;
+    const reg = { k: kk, n, ok: c.ok, tot: c.tot };
+    if (dd.datas && dd.datas.length) dd.datas.forEach(dt => (dias[dt] ||= []).push(reg)); else semData.push(reg);
+  }));
+  const datas = Object.keys(dias).sort().reverse();
+  const completos = CHAVES.reduce((a, kk) => a + semanas.filter(n => { const c = contagem(kk, n); return c.tot && c.ok === c.tot; }).length, 0);
+  const linhaDia = r => `<span class="pill${r.ok === r.tot ? ' full' : ''}"><b>${esc(r.k)}</b> Sem ${r.n} · ${r.ok}/${r.tot}</span>`;
+
+  let html = paraPdf
+    ? `<div class="print-head"><div class="brand">SHE<b>MOVES</b></div><h1>Relatório de cargas</h1>
+        <p>Gerado em ${fmtData(hoje())}/${hoje().slice(0, 4)} · Ciclo de ${TOTAL_SEMANAS} semanas · Treinos ${CHAVES.join(', ')}</p></div>`
+    : '<div class="rel-actions"><button type="button" id="pdfBtn">Exportar PDF</button></div>';
+  html += `<section class="block"><h2>Dias treinados</h2>
+    <div class="stats">
+      <div><b>${datas.length}</b><span>dias com treino registrado</span></div>
+      <div><b>${completos}<small>/${CHAVES.length * TOTAL_SEMANAS}</small></b><span>treinos completos no ciclo</span></div>
+    </div>`;
+  if (!datas.length && !semData.length) html += '<p class="empty">Nenhum treino registrado ainda. Marque as séries e anote as cargas na tela de treino.</p>';
+  else html += `<ul class="daylist">${datas.map(dt => `<li><span class="dt">${fmtData(dt)}</span><span>${dias[dt].map(linhaDia).join('')}</span></li>`).join('')}
+      ${semData.length ? `<li><span class="dt">sem data</span><span>${semData.map(linhaDia).join('')}</span></li>` : ''}</ul>`;
+  html += '</section>';
+
+  // 2) Progressão de carga: o treino escolhido na tela, ou todos no PDF
+  if (paraPdf) CHAVES.forEach(kk => { html += `<section class="block treino-pdf"><h2>Progressão de carga · ${esc(TREINOS[kk].titulo)} <small>${esc(TREINOS[kk].subtitulo || '')}</small></h2>${tabelasCarga(kk, semanas, dadosSem)}</section>`; });
+  else html += `<section class="block"><h2>Progressão de carga</h2>
+    <nav class="seg" aria-label="Treino do relatório">${CHAVES.map(kk =>
+      `<button type="button" data-rel="${kk}" aria-pressed="${kk === k}"><b>${esc(kk)}</b><small>${esc(TREINOS[kk].subtitulo || '')}</small></button>`).join('')}</nav>
+    ${tabelasCarga(k, semanas, dadosSem)}</section>`;
+  html += `<p class="legend"><span class="up">verde</span>: subiu em relação à semana anterior · <span class="down">rosa</span>: desceu · Variação = última carga anotada − primeira.</p>`;
+  $('relatorio').innerHTML = html;
+}
+
+// Um quadro por exercício, no modelo do PDF: Série 1 - Carga: [__] kg, com uma coluna por semana
+function tabelasCarga(k, semanas, dadosSem) {
+  let html = '';
+  for (const b of TREINOS[k].blocos) for (const e of b.exercicios) {
+    if (e.semCarga) continue;
+    const linhas = e.series.map((s, i) => {
+      const chave = e.id + '_' + i;
+      const vals = semanas.map(n => num((dadosSem(k, n).kg || {})[chave]));
+      const cheios = vals.filter(v => v !== null);
+      let ant = null;
+      const cells = vals.map(v => {
+        if (v === null) return '<td class="vazio">–</td>';
+        const cls = ant === null ? '' : v > ant ? ' up' : v < ant ? ' down' : '';
+        ant = v; return `<td class="${cls.trim()}">${fmtKg(v)}</td>`;
+      }).join('');
+      const delta = cheios.length > 1 ? cheios[cheios.length - 1] - cheios[0] : null;
+      return `<tr><th scope="row">Série ${i + 1}<small>${esc(s.t)}</small></th>${cells}
+        <td class="delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}">${delta === null ? '–' : fmtDelta(delta)}</td></tr>`;
+    }).join('');
+    html += `<article class="ex rel">
+      <div class="row">${e.conjugado ? '<span class="tag">Conjugado</span>' : ''}<span class="eyebrow">${esc(b.nome)} · ${esc(e.volume || '')}</span></div>
+      <h3>${esc(e.nome)}</h3>
+      <div class="tbl"><table>
+        <thead><tr><th scope="col">Carga (kg)</th>${semanas.map(n => `<th scope="col">S${n}</th>`).join('')}<th scope="col">Variação</th></tr></thead>
+        <tbody>${linhas}</tbody>
+      </table></div>
+    </article>`;
+  }
+  return html;
+}
+
+// ---------- exportar PDF ----------
+// Monta o relatório com os 4 treinos e abre a janela de impressão do navegador
+// (lá é só escolher "Salvar como PDF"). Depois volta à tela normal.
+function exportarPdf() {
+  renderRelatorio(true);
+  document.title = 'SHEMOVES - Relatorio de cargas - ' + hoje(); // vira o nome do arquivo
+  setTimeout(() => window.print(), 100);
+}
+window.addEventListener('afterprint', () => { if (store.view === 'relatorio') render(); });
+
+// ---------- menu ----------
+const menu = $('menu'), menuBtn = $('menuBtn');
+function abrirMenu(abrir) {
+  menu.hidden = !abrir; menuBtn.setAttribute('aria-expanded', abrir);
+  menu.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === store.view ? 'page' : 'false'));
+}
+menuBtn.addEventListener('click', () => abrirMenu(menu.hidden));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !menu.hidden) { abrirMenu(false); menuBtn.focus(); } });
+document.addEventListener('click', ev => { if (!menu.hidden && !ev.target.closest('#menu,#menuBtn')) abrirMenu(false); });
+
 // ---------- eventos ----------
 document.addEventListener('click', ev => {
+  const vb = ev.target.closest('[data-view]');
+  if (vb) { store.view = vb.dataset.view; if (store.view === 'relatorio') store.relTreino = store.treino; save(); abrirMenu(false); render(); window.scrollTo(0, 0); return; }
+  if (ev.target.closest('#pdfBtn')) { exportarPdf(); return; }
+  if (ev.target.closest('#menuPdf')) { store.view = 'relatorio'; save(); abrirMenu(false); document.body.dataset.tela = 'relatorio'; exportarPdf(); return; }
+  const rb = ev.target.closest('[data-rel]');
+  if (rb) { store.relTreino = rb.dataset.rel; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const tb = ev.target.closest('[data-t]');
   if (tb) { store.treino = tb.dataset.t; save(); render(); window.scrollTo(0, 0); return; }
   const wb = ev.target.closest('[data-w]');
@@ -109,7 +228,7 @@ document.addEventListener('click', ev => {
   const c = ev.target.closest('.chk');
   if (c) {
     const d = semanaDados(store.semana), k = c.dataset.k;
-    if (d.feito[k]) delete d.feito[k]; else d.feito[k] = true;
+    if (d.feito[k]) delete d.feito[k]; else { d.feito[k] = true; registrarDia(d); }
     save();
     const e = acharExercicio(c.dataset.ex);
     if (d.feito[k] && e.descanso) iniciarTimer(e.descanso, e.nome);
@@ -120,7 +239,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => {
   const i = ev.target.closest('[data-kg]'); if (!i) return;
   const d = semanaDados(store.semana), v = i.value.trim().replace(',', '.');
-  if (v) d.kg[i.dataset.kg] = v; else delete d.kg[i.dataset.kg];
+  if (v) { d.kg[i.dataset.kg] = v; registrarDia(d); } else delete d.kg[i.dataset.kg];
   save();
 });
 
