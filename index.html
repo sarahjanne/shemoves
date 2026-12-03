@@ -10,7 +10,7 @@
 </head>
 <body>
   <div class="wrap">
-    <!-- barra fixa: semana + dias do treino + progresso -->
+    <!-- barra do topo (rola com a página): semana + dias do treino + progresso -->
     <header class="top">
       <div class="topbar">
         <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu">
@@ -20,16 +20,17 @@
         <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo" data-only="treino"></div>
         <div class="view-name" data-only="relatorio">Relatório</div>
       </div>
-      <nav class="menu" id="menu" hidden aria-label="Menu">
+      <nav class="menu" id="menu" aria-label="Menu">
         <button type="button" data-view="treino">Treino do dia <small>séries, cargas e cronômetro</small></button>
         <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
-        <button type="button" id="menuPdf">Exportar relatório em PDF <small>os 4 treinos, para salvar ou enviar</small></button>
       </nav>
       <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
       <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
     </header>
 
     <main id="relatorio" data-only="relatorio"></main>
+    <!-- versão para o PDF (os 4 treinos): só aparece na impressão -->
+    <div id="pdf" class="print-only"></div>
 
     <div class="intro" data-only="treino">
       <div class="eyebrow" id="eyebrow"></div>

@@ -121,7 +121,7 @@ function fmtData(iso) { const [a, m, d] = iso.split('-').map(Number); return `${
 
 // paraPdf = true: versão para exportar (todos os treinos, sem botões)
 function renderRelatorio(paraPdf) {
-  document.title = 'SHEMOVES · Relatório';
+  document.title = paraPdf ? 'SHEMOVES - Relatorio de cargas - ' + hoje() : 'SHEMOVES · Relatório'; // no PDF, vira o nome do arquivo
   if (!TREINOS[store.relTreino]) store.relTreino = store.treino;
   const k = store.relTreino, T = TREINOS[k], semanas = Array.from({ length: TOTAL_SEMANAS }, (_, i) => i + 1);
   const dadosSem = (kk, n) => estadoDe(kk).semanas[n] || {};
@@ -141,7 +141,7 @@ function renderRelatorio(paraPdf) {
   let html = paraPdf
     ? `<div class="print-head"><div class="brand">SHE<b>MOVES</b></div><h1>Relatório de cargas</h1>
         <p>Gerado em ${fmtData(hoje())}/${hoje().slice(0, 4)} · Ciclo de ${TOTAL_SEMANAS} semanas · Treinos ${CHAVES.join(', ')}</p></div>`
-    : '<div class="rel-actions"><button type="button" id="pdfBtn">Exportar PDF</button></div>';
+    : '';
   html += `<section class="block"><h2>Dias treinados</h2>
     <div class="stats">
       <div><b>${datas.length}</b><span>dias com treino registrado</span></div>
@@ -154,12 +154,13 @@ function renderRelatorio(paraPdf) {
 
   // 2) Progressão de carga: o treino escolhido na tela, ou todos no PDF
   if (paraPdf) CHAVES.forEach(kk => { html += `<section class="block treino-pdf"><h2>Progressão de carga · ${esc(TREINOS[kk].titulo)} <small>${esc(TREINOS[kk].subtitulo || '')}</small></h2>${tabelasCarga(kk, semanas, dadosSem)}</section>`; });
-  else html += `<section class="block"><h2>Progressão de carga</h2>
+  else html += `<div class="rel-actions"><button type="button" id="pdfBtn">Exportar relatório em PDF</button></div>
+    <section class="block"><h2>Progressão de carga</h2>
     <nav class="seg" aria-label="Treino do relatório">${CHAVES.map(kk =>
       `<button type="button" data-rel="${kk}" aria-pressed="${kk === k}"><b>${esc(kk)}</b><small>${esc(TREINOS[kk].subtitulo || '')}</small></button>`).join('')}</nav>
     ${tabelasCarga(k, semanas, dadosSem)}</section>`;
   html += `<p class="legend"><span class="up">verde</span>: subiu em relação à semana anterior · <span class="down">rosa</span>: desceu · Variação = última carga anotada − primeira.</p>`;
-  $('relatorio').innerHTML = html;
+  $(paraPdf ? 'pdf' : 'relatorio').innerHTML = html;
 }
 
 // Um quadro por exercício, no modelo do PDF: Série 1 - Carga: [__] kg, com uma coluna por semana
@@ -194,31 +195,39 @@ function tabelasCarga(k, semanas, dadosSem) {
 }
 
 // ---------- exportar PDF ----------
-// Monta o relatório com os 4 treinos e abre a janela de impressão do navegador
-// (lá é só escolher "Salvar como PDF"). Depois volta à tela normal.
+// Monta o relatório com os 4 treinos num bloco à parte (#pdf), que só aparece na
+// impressão, e abre a janela de impressão do navegador (lá é só escolher "Salvar como PDF").
+// A tela normal não é trocada: no celular a impressão é assíncrona e o evento
+// 'afterprint' chega antes de a página ser capturada, então trocar e destrocar o
+// conteúdo gerava um PDF errado ou em branco. window.print() é chamado direto no
+// toque (sem setTimeout), porque o Safari do iPhone bloqueia a impressão fora do toque.
 function exportarPdf() {
+  if (typeof window.print !== 'function') {
+    alert('Este navegador não permite salvar em PDF. Abra o app no Chrome ou no Safari e tente de novo.');
+    return;
+  }
   renderRelatorio(true);
-  document.title = 'SHEMOVES - Relatorio de cargas - ' + hoje(); // vira o nome do arquivo
-  setTimeout(() => window.print(), 100);
+  window.print();
 }
-window.addEventListener('afterprint', () => { if (store.view === 'relatorio') render(); });
+// Imprimir pelo menu do próprio navegador também gera o relatório completo
+window.addEventListener('beforeprint', () => renderRelatorio(true));
 
 // ---------- menu ----------
 const menu = $('menu'), menuBtn = $('menuBtn');
+const menuAberto = () => menu.classList.contains('open');
 function abrirMenu(abrir) {
-  menu.hidden = !abrir; menuBtn.setAttribute('aria-expanded', abrir);
+  menu.classList.toggle('open', abrir); menuBtn.setAttribute('aria-expanded', abrir);
   menu.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === store.view ? 'page' : 'false'));
 }
-menuBtn.addEventListener('click', () => abrirMenu(menu.hidden));
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !menu.hidden) { abrirMenu(false); menuBtn.focus(); } });
-document.addEventListener('click', ev => { if (!menu.hidden && !ev.target.closest('#menu,#menuBtn')) abrirMenu(false); });
+menuBtn.addEventListener('click', () => abrirMenu(!menuAberto()));
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && menuAberto()) { abrirMenu(false); menuBtn.focus(); } });
+document.addEventListener('click', ev => { if (menuAberto() && !ev.target.closest('#menu,#menuBtn')) abrirMenu(false); });
 
 // ---------- eventos ----------
 document.addEventListener('click', ev => {
   const vb = ev.target.closest('[data-view]');
   if (vb) { store.view = vb.dataset.view; if (store.view === 'relatorio') store.relTreino = store.treino; save(); abrirMenu(false); render(); window.scrollTo(0, 0); return; }
   if (ev.target.closest('#pdfBtn')) { exportarPdf(); return; }
-  if (ev.target.closest('#menuPdf')) { store.view = 'relatorio'; save(); abrirMenu(false); document.body.dataset.tela = 'relatorio'; exportarPdf(); return; }
   const rb = ev.target.closest('[data-rel]');
   if (rb) { store.relTreino = rb.dataset.rel; save(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   const tb = ev.target.closest('[data-t]');

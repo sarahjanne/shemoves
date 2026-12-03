@@ -22,7 +22,7 @@ O PDF orienta não repetir **o mesmo** treino em dias seguidos.
 
 ### Tela "Treino do dia"
 
-A barra do topo fica fixa enquanto você rola a tela:
+A barra do topo rola junto com a página:
 
 1. **Semana (1 a 6)**: escolha a semana do ciclo. Ela vale para os 4 treinos. A semana fica verde quando os 4 treinos dela estão completos.
 2. **Dia 1 a Dia 4**: escolha o treino do dia. Cada botão mostra o andamento (ex.: 12/30) e fica verde com "✓ feito" quando você completa todas as séries.
@@ -49,13 +49,15 @@ A data do treino é gravada quando você marca uma série ou anota uma carga. O 
 
 ### Exportar o relatório em PDF
 
-Toque em **Exportar PDF** no topo do relatório, ou em **Exportar relatório em PDF** no menu ☰. O PDF inclui os dias treinados e a progressão de carga dos **4 treinos**, um treino por página, sempre em fundo claro. Na janela que abrir:
+Na tela de relatório, toque em **Exportar relatório em PDF**, logo acima de "Progressão de carga". O PDF inclui os dias treinados e a progressão de carga dos **4 treinos**, um treino por página, sempre em fundo claro. Na janela que abrir:
 
 - **Computador (Chrome/Edge)**: em "Destino", escolha **Salvar como PDF**.
 - **iPhone**: toque em **Compartilhar → Salvar em Arquivos** (ou abra a pré-visualização e compartilhe).
 - **Android (Chrome)**: escolha a impressora **Salvar como PDF**.
 
 O nome sugerido do arquivo é `SHEMOVES - Relatorio de cargas - AAAA-MM-DD`.
+
+Se nada acontecer ao tocar no botão, o app provavelmente está aberto dentro de outro aplicativo (link aberto pelo WhatsApp ou Instagram, por exemplo) ou, no iPhone, pelo ícone na tela de início. Nesses casos o celular não deixa imprimir: abra o endereço direto no Chrome ou no Safari.
 
 ## Onde os dados ficam
 
