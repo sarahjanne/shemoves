@@ -18,10 +18,25 @@ const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 let sb = null;          // cliente do Supabase (carregado só quando a nuvem está configurada)
 let nuvemUser = null;   // conta conectada
 let nuvemSt = { tipo: 'off', texto: 'Só neste celular' };
-let nuvemMsg = '';      // mensagem da tela de login
 let nuvemIniciada = false;
 
 const nuvemConfigurada = () => /^https:\/\//.test(SUPABASE_URL) && !!SUPABASE_ANON_KEY;
+
+// Login guardado pelo Supabase neste aparelho. Lido direto do armazenamento, sem internet
+// e antes de a biblioteca carregar: assim o app abre na hora na academia, mesmo sem sinal.
+function sessaoLocal() {
+  try {
+    const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+    const s = JSON.parse(localStorage.getItem(`sb-${ref}-auth-token`));
+    return !!(s && (s.user || s.access_token));
+  } catch (e) { return false; }
+}
+// Tela de entrada: sem conta conectada, o app inteiro (treinos, relatório, medidas, menu) fica escondido
+function bloquear(sim) {
+  document.body.classList.toggle('bloqueado', !!sim);
+  if (sim && typeof abrirMenu === 'function') abrirMenu(false);
+}
+const avisoLogin = t => { const a = $('loginAviso'); if (a) a.textContent = t; };
 const lerNum = k => +localStorage.getItem(k) || 0;
 const horaAgora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -58,16 +73,21 @@ async function iniciarNuvem() {
     if (!sb) { const { createClient } = await import(SUPABASE_JS); sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
   } catch (e) {
     estadoNuvem('pendente', 'Sem internet: salvando no celular');
+    avisoLogin('Sem internet. Conecte-se para entrar na conta.');
     window.addEventListener('online', iniciarNuvem, { once: true });
     return;
   }
   const { data } = await sb.auth.getSession();
   nuvemUser = data.session ? data.session.user : null;
+  bloquear(!nuvemUser);
+  if (!nuvemUser) avisoLogin('');
   if (!nuvemIniciada) {
     nuvemIniciada = true;
     sb.auth.onAuthStateChange((ev, sessao) => {
       const antes = nuvemUser && nuvemUser.id;
       nuvemUser = sessao ? sessao.user : null;
+      bloquear(!nuvemUser);
+      if (nuvemUser && !antes) render(); // acabou de entrar: mostra o app
       if (!nuvemUser) estadoNuvem('off', ev === 'SIGNED_OUT' ? 'Conta desconectada: só neste celular' : 'Entre na conta para salvar na nuvem');
       // fora do callback: o Supabase recomenda não chamar a API dentro dele
       else if (nuvemUser.id !== antes) setTimeout(() => sincronizar(true), 0);
@@ -152,6 +172,11 @@ async function primeiraVez(forcar) {
   const chaves = await fotosOp('readonly', s => s.getAllKeys());
   const f = filaFotos(); (chaves || []).forEach(k => { f[k] = 'up'; }); gravarFila(f);
 }
+// apaga deste aparelho tudo o que é da conta (usado ao sair)
+async function apagarDadosLocais() {
+  [KEY, NUVEM_TS, NUVEM_SYNC, NUVEM_FILA].forEach(k => localStorage.removeItem(k));
+  try { await fotosOp('readwrite', s => s.clear()); } catch (e) {}
+}
 // tem algum registro de verdade? (séries, cargas ou medidas; só navegar entre telas não conta)
 function temDados(d) {
   if (!d) return false;
@@ -183,17 +208,7 @@ function renderNuvem() {
       <p class="nuvem-txt">A nuvem ainda não foi configurada neste app. Até lá, tudo fica salvo só neste celular — use <b>Fazer backup</b> no menu de vez em quando.</p>
       <p class="nuvem-txt muted">Para configurar: preencha <code>js/config.js</code> com os dados do projeto Supabase (passo a passo no README).</p></div></section>`;
   } else if (!nuvemUser) {
-    html += `<section class="block"><h2>Entrar</h2>
-      <form class="ex med-form" id="nuvemForm" novalidate>${st}
-        <p class="nuvem-txt">Entre na sua conta para guardar treinos, medidas e fotos na nuvem. Os dados deste celular continuam aqui e passam a ser copiados automaticamente.</p>
-        <label class="campo"><span>E-mail</span><input type="email" id="nuvemEmail" autocomplete="email" inputmode="email" required></label>
-        <label class="campo"><span>Senha</span><input type="password" id="nuvemSenha" autocomplete="current-password" minlength="6" required></label>
-        <p class="med-aviso" id="nuvemAviso" role="alert">${esc(nuvemMsg)}</p>
-        <div class="med-botoes">
-          <button type="button" class="btn-sec" id="nuvemCriar">Criar conta</button>
-          <button type="submit" class="btn-pri">Entrar</button>
-        </div>
-      </form></section>`;
+    html += `<section class="block"><div class="ex">${st}<p class="nuvem-txt">Conectando à sua conta…</p></div></section>`;
   } else {
     const fila = Object.keys(filaFotos()).length, sync = lerNum(NUVEM_SYNC);
     html += `<section class="block"><h2>Sua conta</h2><div class="ex">${st}
@@ -202,7 +217,7 @@ function renderNuvem() {
         <div><dt>Última cópia na nuvem</dt><dd>${sync ? new Date(sync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</dd></div>
         <div><dt>Fotos aguardando envio</dt><dd>${fila}</dd></div>
       </dl>
-      <p class="nuvem-txt muted">Tudo continua salvo neste celular e funciona sem internet. As alterações vão para a nuvem sozinhas quando houver conexão.</p>
+      <p class="nuvem-txt muted">Tudo fica salvo neste celular e funciona sem internet; as alterações vão para a nuvem sozinhas quando houver conexão. Ao sair da conta, os dados são apagados deste aparelho (continuam na nuvem).</p>
       <div class="med-botoes">
         <button type="button" class="btn-sec" id="nuvemSair">Sair da conta</button>
         <button type="button" class="btn-pri" id="nuvemSync">Sincronizar agora</button>
@@ -223,40 +238,50 @@ const ERROS_LOGIN = [
 const msgErro = e => (ERROS_LOGIN.find(([r]) => r.test(e && e.message)) || [0, 'Não foi possível entrar agora. Tente de novo.'])[1];
 
 function iniciarTelaNuvem() {
-  const box = $('nuvem');
-  const aviso = t => { nuvemMsg = t; const a = $('nuvemAviso'); if (a) a.textContent = t; };
+  const box = $('nuvem'), login = $('login');
+  const aviso = avisoLogin;
   const credenciais = () => {
-    const email = $('nuvemEmail').value.trim(), senha = $('nuvemSenha').value;
-    if (!/^\S+@\S+\.\S+$/.test(email)) { aviso('Digite um e-mail válido.'); $('nuvemEmail').focus(); return null; }
-    if (senha.length < 6) { aviso('A senha precisa ter pelo menos 6 caracteres.'); $('nuvemSenha').focus(); return null; }
+    const email = $('loginEmail').value.trim(), senha = $('loginSenha').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { aviso('Digite um e-mail válido.'); $('loginEmail').focus(); return null; }
+    if (senha.length < 6) { aviso('A senha precisa ter pelo menos 6 caracteres.'); $('loginSenha').focus(); return null; }
     return { email, password: senha };
   };
-  box.addEventListener('submit', async ev => {
-    if (ev.target.id !== 'nuvemForm') return;
+  login.addEventListener('submit', async ev => {
+    if (ev.target.id !== 'loginForm') return;
     ev.preventDefault();
     if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
     const c = credenciais(); if (!c) return;
     aviso('Entrando…');
     const { error } = await sb.auth.signInWithPassword(c);
     if (error) { aviso(msgErro(error)); return; }
-    nuvemMsg = '';
-    // onAuthStateChange dispara a sincronização
+    aviso(''); $('loginSenha').value = '';
+    // onAuthStateChange mostra o app e dispara a sincronização
   });
-  box.addEventListener('click', async ev => {
-    const t = ev.target;
-    if (t.closest('#nuvemCriar')) {
+  login.addEventListener('click', async ev => {
+    if (ev.target.closest('#loginCriar')) {
       if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
       const c = credenciais(); if (!c) return;
       aviso('Criando conta…');
       const { data, error } = await sb.auth.signUp({ ...c, options: { emailRedirectTo: location.origin + location.pathname } });
       if (error) { aviso(msgErro(error)); return; }
       aviso(data.session ? '' : 'Conta criada! Enviamos um e-mail de confirmação: abra o link e depois entre aqui.');
-    } else if (t.closest('#nuvemSync')) {
+    }
+  });
+  box.addEventListener('click', async ev => {
+    const t = ev.target;
+    if (t.closest('#nuvemSync')) {
       await sincronizar(true);
     } else if (t.closest('#nuvemSair')) {
-      if (!confirm('Sair da conta? Os dados continuam neste celular, mas deixam de ser copiados para a nuvem.')) return;
+      if (!confirm('Sair da conta?\n\nOs treinos, medidas e fotos serão apagados DESTE APARELHO (continuam guardados na nuvem). Para ver de novo, é só entrar.')) return;
+      // só sai depois que tudo estiver na nuvem, para não perder nada
+      await sincronizar(false);
+      if (lerNum(NUVEM_TS) > lerNum(NUVEM_SYNC) || Object.keys(filaFotos()).length) {
+        alert('Ainda há alterações que não foram para a nuvem (sem internet?). Conecte-se e tente sair de novo, para não perder nada.');
+        return;
+      }
       await sb.auth.signOut();
-      renderNuvem();
+      await apagarDadosLocais();
+      location.reload();
     }
   });
 }

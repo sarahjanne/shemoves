@@ -271,6 +271,20 @@ h3.sub small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-
 .menu-sep{height:1px;background:var(--line);margin:8px 6px}
 .btn-pri:disabled{opacity:.6;cursor:wait}
 
+/* ---------- tela de entrada ---------- */
+/* sem conta conectada (body.bloqueado), só a tela de entrada aparece */
+.login-tela{display:none}
+body.bloqueado .login-tela{display:grid;place-items:center;min-height:calc(100dvh - 120px);padding:24px 0}
+body.bloqueado .wrap,body.bloqueado .menu,body.bloqueado .menu-fundo,body.bloqueado .timer,
+body.bloqueado .player,body.bloqueado .foto-zoom{display:none!important}
+.login-caixa{width:min(380px,100%);display:grid;gap:14px}
+.login-caixa .login-brand{font-size:38px;text-align:center}
+.login-sub{margin:0;text-align:center;color:var(--muted)}
+.login-btn{width:100%;padding:13px 18px;font-size:16px}
+.med-form input[type="email"],.med-form input[type="password"]{text-align:left}
+.login-criar{justify-self:center;border:0;background:none;color:var(--muted);font:500 14px var(--body);text-decoration:underline;cursor:pointer;padding:4px}
+.login-criar:hover{color:var(--accent)}
+
 /* ---------- conta e nuvem ---------- */
 .nuvem-st{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:14px}
 .nuvem-st i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--muted)}
@@ -280,7 +294,6 @@ h3.sub small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-
 .nuvem-txt{margin:0;font-size:14px}
 .nuvem-txt.muted{color:var(--muted);font-size:13px}
 .nuvem-txt code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:5px}
-.med-form input[type="email"],.med-form input[type="password"]{text-align:left}
 .nuvem-dl{margin:0;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .nuvem-dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
 .nuvem-dl div:first-child{border-top:0}

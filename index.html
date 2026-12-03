@@ -9,6 +9,21 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- tela de entrada: aparece no lugar do app enquanto não houver conta conectada -->
+  <section class="login-tela" id="login" aria-label="Entrar">
+    <div class="login-caixa">
+      <div class="brand login-brand">SHE<b>MOVES</b></div>
+      <p class="login-sub">Entre para ver seus treinos, medidas e fotos.</p>
+      <form class="ex med-form" id="loginForm" novalidate>
+        <label class="campo"><span>E-mail</span><input type="email" id="loginEmail" autocomplete="email" inputmode="email" required></label>
+        <label class="campo"><span>Senha</span><input type="password" id="loginSenha" autocomplete="current-password" required></label>
+        <p class="med-aviso" id="loginAviso" role="alert"></p>
+        <button type="submit" class="btn-pri login-btn">Entrar</button>
+        <button type="button" class="login-criar" id="loginCriar">Criar conta</button>
+      </form>
+    </div>
+  </section>
+
   <div class="wrap">
     <!-- barra do topo (rola com a página): semana + dias do treino + progresso -->
     <header class="top">

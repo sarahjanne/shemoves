@@ -361,5 +361,7 @@ iniciarTelaNuvem();
 $('menuBackup').addEventListener('click', () => { abrirMenu(false); exportarBackup().catch(() => alert('Não foi possível gerar o backup.')); });
 $('menuRestaurar').addEventListener('click', () => { abrirMenu(false); $('backupInput').click(); });
 $('backupInput').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importarBackup(f); });
+// sem conta conectada neste aparelho, abre na tela de entrada (js/nuvem.js)
+bloquear(nuvemConfigurada() && !sessaoLocal());
 render();
 iniciarNuvem();

@@ -83,6 +83,7 @@ Se nada acontecer ao tocar no botão, o app provavelmente está aberto dentro de
 
 Tudo é salvo **no próprio celular** (séries, cargas e medidas no localStorage; fotos no IndexedDB), então o app funciona sem internet na academia.
 
+- **O app pede login** (e-mail e senha) antes de mostrar treinos, relatório e medidas. O login fica guardado no celular: não é preciso entrar toda vez, e o app abre mesmo sem internet. **Sair da conta** (menu ☰ → Conta e nuvem) apaga os dados deste aparelho — eles continuam na nuvem — e só é permitido quando tudo já foi enviado.
 - **Com a conta conectada** (menu ☰ → **Conta e nuvem**), cada alteração também vai para a nuvem (Supabase) sozinha. Sem internet, fica na fila e é enviada quando a conexão voltar. O ponto colorido no menu mostra o estado: verde = salvo na nuvem, amarelo = enviando ou aguardando internet, rosa = erro (os dados continuam no celular).
 - Num celular novo, é só entrar na mesma conta: os dados vêm da nuvem e as fotos são baixadas quando aparecem na tela.
 - **Sem conta**, os dados ficam só neste navegador: limpar os dados do site apaga tudo. Nesse caso, faça **backup** (menu ☰) de vez em quando.
