@@ -63,7 +63,7 @@ Salvar uma avaliação numa data que já tem outra pergunta se você quer substi
 
 ### Backup
 
-No menu ☰, **Fazer backup** gera um arquivo `SHEMOVES-backup-AAAA-MM-DD.json` com treinos, cargas, medidas e fotos. No celular abre a tela de compartilhar: salve no Google Drive, em Arquivos ou mande para você mesma. **Restaurar backup** traz os dados de um desses arquivos e substitui o que está no aparelho.
+No menu ☰, **Fazer backup** gera um arquivo `SHEMOVES-backup-AAAA-MM-DD.json` com treinos, cargas, medidas e fotos. No celular abre a tela de compartilhar: salve no Google Drive, em Arquivos ou mande para você mesma. **Restaurar backup** abre o seletor de arquivos do celular (Google Drive, Arquivos, Downloads…): escolha o arquivo `SHEMOVES-backup-….json` e confirme. Os dados do backup substituem o que está no aparelho.
 
 Faça backup de vez em quando, principalmente depois de cada avaliação com fotos: se os dados do navegador forem apagados, é o backup que recupera tudo.
 

@@ -71,8 +71,10 @@
     <button type="button" data-view="medidas">Medidas do corpo <small>avaliação mensal, peso, fotos e comparação</small></button>
     <div class="menu-sep" role="separator"></div>
     <button type="button" id="menuBackup">Fazer backup <small>treinos, medidas e fotos num arquivo</small></button>
-    <button type="button" id="menuRestaurar">Restaurar backup <small>trazer os dados de um arquivo de backup</small></button>
-    <input type="file" id="backupInput" accept=".json,application/json" hidden>
+    <button type="button" id="menuRestaurar">Restaurar backup <small>abre o Drive/Arquivos para escolher o arquivo SHEMOVES-backup</small></button>
+    <!-- sem "accept": no Android, o arquivo salvo pelo Drive muitas vezes não é reconhecido como .json e ficaria apagado no seletor.
+         O app confere o conteúdo depois de escolhido. -->
+    <input type="file" id="backupInput" hidden>
   </nav>
 
   <!-- foto de progresso ampliada -->

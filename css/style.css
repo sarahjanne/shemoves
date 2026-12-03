@@ -172,7 +172,8 @@ html{scrollbar-gutter:stable} /* travar a rolagem com o menu aberto não desloca
 
 /* ---------- medidas do corpo ---------- */
 .med-form{gap:16px}
-.med-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+/* minmax(0,1fr): o campo de data do celular tem largura mínima própria e, com 1fr, invadia o campo do peso */
+.med-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end}
 .campo{display:grid;gap:4px;min-width:0}
 .campo>span:first-child,.med-pares .col{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .inp{display:flex;align-items:center;gap:6px;min-width:0}
@@ -181,7 +182,13 @@ html{scrollbar-gutter:stable} /* travar a rolagem com o menu aberto não desloca
 .med-form input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);
   font:500 16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
 .med-form input:focus{border-color:var(--accent);background:var(--surface);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
-.med-form input[type="date"]{text-align:left;min-height:46px}
+/* o iPhone ignora a largura do campo de data se ele mantiver o visual nativo */
+.med-form input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;
+  text-align:left;min-height:46px;line-height:1.2}
+.med-form input[type="date"]::-webkit-date-and-time-value{text-align:left}
+.campo.destaque .inp{min-width:0}
+/* celular estreito: data e peso um embaixo do outro, para a data caber inteira */
+@media (max-width:440px){.med-top{grid-template-columns:minmax(0,1fr)}}
 .campo.destaque input{font:700 24px/1 var(--display);padding:9px 10px;letter-spacing:.02em}
 .med-grupo{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;min-width:0}
 .med-grupo legend{padding:0 8px 0 0;font:600 18px var(--display);letter-spacing:.04em;text-transform:uppercase}
