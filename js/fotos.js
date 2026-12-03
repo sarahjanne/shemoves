@@ -36,8 +36,10 @@ const fotoChave = (id, pose) => id + '_' + pose;
 // Endereços temporários das fotos já abertas (para não ler o banco toda vez)
 const fotoUrls = new Map();
 async function fotoUrl(chave) {
-  if (fotoUrls.has(chave)) return fotoUrls.get(chave);
-  const blob = await fotoLer(chave);
+  if (fotoUrls.get(chave)) return fotoUrls.get(chave);
+  let blob = await fotoLer(chave);
+  // não está neste aparelho (ex.: celular novo): tenta baixar da nuvem e guarda aqui
+  if (!blob) { blob = await nuvemBaixarFoto(chave); if (blob) await fotoGravar(chave, blob); }
   const url = blob ? URL.createObjectURL(blob) : null;
   fotoUrls.set(chave, url);
   return url;
@@ -108,8 +110,9 @@ async function importarBackup(arquivo) {
   if (!confirm(`Restaurar o backup de ${quando}?\n\n${qtdAv} avaliações de medidas e ${qtdFotos} fotos, além dos treinos.\n\nIsso SUBSTITUI todos os dados deste aparelho.`)) return;
   try {
     await fotosOp('readwrite', s => s.clear());
-    for (const [k, t] of Object.entries(b.fotos || {})) await fotoGravar(k, await textoParaBlob(t));
+    for (const [k, t] of Object.entries(b.fotos || {})) { await fotoGravar(k, await textoParaBlob(t)); nuvemFoto(k, 'up'); }
     localStorage.setItem(KEY, JSON.stringify(b.dados));
+    localStorage.setItem(NUVEM_TS, Date.now()); // o backup restaurado é a versão mais nova: vai para a nuvem
     if (qtdFotos) pedirArmazenamentoFixo();
   } catch (e) {
     alert('Não foi possível restaurar o backup (espaço do aparelho cheio?). Nada foi apagado dos treinos.');

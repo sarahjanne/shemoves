@@ -1,0 +1,262 @@
+/* =========================================================
+   CONTA E NUVEM (Supabase)
+   O app continua salvando tudo no celular (funciona sem internet).
+   Com a conta conectada, cada alteração vai também para a nuvem:
+   - dados (treinos, cargas, medidas): tabela app_state, um registro por conta
+   - fotos: pasta privada "fotos/<id da conta>/<chave>.jpg"
+   Sem internet, fica tudo na fila e é enviado quando a conexão voltar.
+   Em outro aparelho, ao entrar na conta, os dados vêm da nuvem e as
+   fotos são baixadas na hora de aparecer.
+   Configuração: js/config.js · banco: supabase/schema.sql
+   ========================================================= */
+
+const NUVEM_TS = 'meusTreinos.atualizado';     // quando os dados deste aparelho mudaram (ms)
+const NUVEM_SYNC = 'meusTreinos.sincronizado'; // versão que este aparelho já tem igual à nuvem (ms)
+const NUVEM_FILA = 'meusTreinos.filaFotos';    // fotos a enviar/apagar: { chave: 'up' | 'del' }
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+let sb = null;          // cliente do Supabase (carregado só quando a nuvem está configurada)
+let nuvemUser = null;   // conta conectada
+let nuvemSt = { tipo: 'off', texto: 'Só neste celular' };
+let nuvemMsg = '';      // mensagem da tela de login
+let nuvemIniciada = false;
+
+const nuvemConfigurada = () => /^https:\/\//.test(SUPABASE_URL) && !!SUPABASE_ANON_KEY;
+const lerNum = k => +localStorage.getItem(k) || 0;
+const horaAgora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+// ---------- status (menu + tela) ----------
+function estadoNuvem(tipo, texto) { nuvemSt = { tipo, texto }; desenharStatusNuvem(); }
+function desenharStatusNuvem() {
+  const m = $('menuNuvemTxt'); if (m) m.textContent = nuvemSt.texto;
+  const b = $('menuNuvem'); if (b) b.dataset.st = nuvemSt.tipo;
+  if (store.view === 'nuvem') renderNuvem();
+}
+
+// ---------- marcar alterações (chamado pelo save() do app.js) ----------
+let nuvemTimer = null;
+function nuvemAlterado() {
+  try { localStorage.setItem(NUVEM_TS, Date.now()); } catch (e) {}
+  agendarSinc();
+}
+function agendarSinc() {
+  if (!sb || !nuvemUser) return;
+  clearTimeout(nuvemTimer); nuvemTimer = setTimeout(() => sincronizar(false), 2500);
+  if (navigator.onLine) estadoNuvem('pendente', 'Salvando na nuvem…');
+}
+
+// fila de fotos (sobrevive a fechar o app)
+function filaFotos() { try { return JSON.parse(localStorage.getItem(NUVEM_FILA)) || {}; } catch (e) { return {}; } }
+function gravarFila(f) { try { localStorage.setItem(NUVEM_FILA, JSON.stringify(f)); } catch (e) {} }
+function nuvemFoto(chave, op) { const f = filaFotos(); f[chave] = op; gravarFila(f); agendarSinc(); }
+
+// ---------- iniciar ----------
+async function iniciarNuvem() {
+  desenharStatusNuvem();
+  if (!nuvemConfigurada()) { estadoNuvem('off', 'Só neste celular'); return; }
+  try {
+    if (!sb) { const { createClient } = await import(SUPABASE_JS); sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+  } catch (e) {
+    estadoNuvem('pendente', 'Sem internet: salvando no celular');
+    window.addEventListener('online', iniciarNuvem, { once: true });
+    return;
+  }
+  const { data } = await sb.auth.getSession();
+  nuvemUser = data.session ? data.session.user : null;
+  if (!nuvemIniciada) {
+    nuvemIniciada = true;
+    sb.auth.onAuthStateChange((ev, sessao) => {
+      const antes = nuvemUser && nuvemUser.id;
+      nuvemUser = sessao ? sessao.user : null;
+      if (!nuvemUser) estadoNuvem('off', ev === 'SIGNED_OUT' ? 'Conta desconectada: só neste celular' : 'Entre na conta para salvar na nuvem');
+      // fora do callback: o Supabase recomenda não chamar a API dentro dele
+      else if (nuvemUser.id !== antes) setTimeout(() => sincronizar(true), 0);
+    });
+    window.addEventListener('online', () => sincronizar(true));
+    window.addEventListener('offline', () => { if (nuvemUser) estadoNuvem('pendente', 'Sem internet: será enviado depois'); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') sincronizar(true);
+      else if (lerNum(NUVEM_TS) > lerNum(NUVEM_SYNC)) sincronizar(false); // ao sair do app, envia o que faltou
+    });
+  }
+  if (nuvemUser) await sincronizar(true);
+  else estadoNuvem('off', 'Entre na conta para salvar na nuvem');
+}
+
+// ---------- sincronizar ----------
+let sincronizando = null;
+function sincronizar(puxar) {
+  if (!sb || !nuvemUser) return Promise.resolve();
+  return (sincronizando ||= sincronizarAgora(puxar).finally(() => { sincronizando = null; }));
+}
+async function sincronizarAgora(puxar) {
+  if (!navigator.onLine) { estadoNuvem('pendente', 'Sem internet: será enviado depois'); return; }
+  estadoNuvem('sinc', 'Sincronizando…');
+  try {
+    if (puxar) {
+      const { data, error } = await sb.from('app_state').select('dados, atualizado').maybeSingle();
+      if (error) throw error;
+      if (!data) await primeiraVez();
+      else if (!lerNum(NUVEM_SYNC)) {
+        // primeira sincronização DESTE aparelho com uma conta que já tem dados na nuvem:
+        // nunca sobrescreve nada sem perguntar
+        const local = JSON.parse(localStorage.getItem(KEY) || '{}');
+        if (!temDados(local)) { aplicarRemoto(data.dados, Date.parse(data.atualizado)); return; }
+        if (temDados(data.dados)) {
+          const quando = new Date(data.atualizado).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+          const usarNuvem = confirm(`Esta conta já tem dados na nuvem (última alteração em ${quando}) e este aparelho também tem dados.\n\n` +
+            `OK → usar os dados da NUVEM neste aparelho (os deste aparelho serão substituídos).\n` +
+            `Cancelar → manter os dados DESTE APARELHO e enviá-los para a nuvem.`);
+          if (usarNuvem) { aplicarRemoto(data.dados, Date.parse(data.atualizado)); return; }
+        }
+        await primeiraVez(true); // manda tudo deste aparelho, fotos incluídas
+      } else {
+        const remoto = Date.parse(data.atualizado), base = lerNum(NUVEM_SYNC), local = lerNum(NUVEM_TS);
+        // a nuvem tem algo mais novo do que este aparelho já viu:
+        // se aqui não mudou nada desde então, ou se a mudança da nuvem é mais recente, fica a da nuvem
+        if (remoto > base && (local <= base || remoto > local)) { aplicarRemoto(data.dados, remoto); return; }
+      }
+    }
+    if (lerNum(NUVEM_TS) > lerNum(NUVEM_SYNC)) await enviarDados();
+    await enviarFotos();
+    const fila = Object.keys(filaFotos()).length;
+    estadoNuvem('ok', fila ? `Salvo · ${fila} foto(s) na fila` : 'Salvo na nuvem às ' + horaAgora());
+  } catch (e) {
+    console.warn('nuvem:', e);
+    estadoNuvem('erro', 'Não foi possível sincronizar agora: os dados estão seguros no celular');
+  }
+}
+async function enviarDados() {
+  const ts = lerNum(NUVEM_TS) || Date.now();
+  const { error } = await sb.from('app_state').upsert({
+    user_id: nuvemUser.id, dados: JSON.parse(localStorage.getItem(KEY) || '{}'), atualizado: new Date(ts).toISOString(),
+  });
+  if (error) throw error;
+  localStorage.setItem(NUVEM_SYNC, ts);
+}
+async function enviarFotos() {
+  for (const [chave, op] of Object.entries(filaFotos())) {
+    const caminho = `${nuvemUser.id}/${chave}.jpg`;
+    if (op === 'up') {
+      const blob = await fotoLer(chave);
+      if (blob) { const { error } = await sb.storage.from('fotos').upload(caminho, blob, { upsert: true, contentType: 'image/jpeg' }); if (error) throw error; }
+    } else {
+      const { error } = await sb.storage.from('fotos').remove([caminho]); if (error) throw error;
+    }
+    const f = filaFotos(); if (f[chave] === op) { delete f[chave]; gravarFila(f); }
+  }
+}
+// primeira vez nesta conta: manda tudo o que está no celular, fotos incluídas
+async function primeiraVez(forcar) {
+  if (forcar || !lerNum(NUVEM_TS)) localStorage.setItem(NUVEM_TS, Date.now());
+  const chaves = await fotosOp('readonly', s => s.getAllKeys());
+  const f = filaFotos(); (chaves || []).forEach(k => { f[k] = 'up'; }); gravarFila(f);
+}
+// tem algum registro de verdade? (séries, cargas ou medidas; só navegar entre telas não conta)
+function temDados(d) {
+  if (!d) return false;
+  if ((d.medidas || []).length) return true;
+  return Object.values(d.porTreino || {}).some(t => Object.values(t.semanas || {}).some(s =>
+    Object.keys(s.feito || {}).length || Object.keys(s.kg || {}).length));
+}
+// a nuvem é mais nova: troca os dados do celular e recarrega a tela
+function aplicarRemoto(dados, ts) {
+  const aberta = store.view;
+  localStorage.setItem(KEY, JSON.stringify({ ...dados, view: aberta }));
+  localStorage.setItem(NUVEM_TS, ts); localStorage.setItem(NUVEM_SYNC, ts);
+  location.reload();
+}
+// foto que não está neste aparelho (ex.: celular novo): baixa da nuvem
+async function nuvemBaixarFoto(chave) {
+  if (!sb || !nuvemUser || !navigator.onLine) return null;
+  const { data, error } = await sb.storage.from('fotos').download(`${nuvemUser.id}/${chave}.jpg`);
+  return error ? null : data;
+}
+
+// ---------- tela "Conta e nuvem" ----------
+function renderNuvem() {
+  document.title = 'SHEMOVES · Conta e nuvem';
+  const st = `<p class="nuvem-st" data-st="${nuvemSt.tipo}"><i aria-hidden="true"></i>${esc(nuvemSt.texto)}</p>`;
+  let html = `<div class="intro"><div class="eyebrow">Backup automático</div><h1>Conta <span>e nuvem</span></h1></div>`;
+  if (!nuvemConfigurada()) {
+    html += `<section class="block"><div class="ex">${st}
+      <p class="nuvem-txt">A nuvem ainda não foi configurada neste app. Até lá, tudo fica salvo só neste celular — use <b>Fazer backup</b> no menu de vez em quando.</p>
+      <p class="nuvem-txt muted">Para configurar: preencha <code>js/config.js</code> com os dados do projeto Supabase (passo a passo no README).</p></div></section>`;
+  } else if (!nuvemUser) {
+    html += `<section class="block"><h2>Entrar</h2>
+      <form class="ex med-form" id="nuvemForm" novalidate>${st}
+        <p class="nuvem-txt">Entre na sua conta para guardar treinos, medidas e fotos na nuvem. Os dados deste celular continuam aqui e passam a ser copiados automaticamente.</p>
+        <label class="campo"><span>E-mail</span><input type="email" id="nuvemEmail" autocomplete="email" inputmode="email" required></label>
+        <label class="campo"><span>Senha</span><input type="password" id="nuvemSenha" autocomplete="current-password" minlength="6" required></label>
+        <p class="med-aviso" id="nuvemAviso" role="alert">${esc(nuvemMsg)}</p>
+        <div class="med-botoes">
+          <button type="button" class="btn-sec" id="nuvemCriar">Criar conta</button>
+          <button type="submit" class="btn-pri">Entrar</button>
+        </div>
+      </form></section>`;
+  } else {
+    const fila = Object.keys(filaFotos()).length, sync = lerNum(NUVEM_SYNC);
+    html += `<section class="block"><h2>Sua conta</h2><div class="ex">${st}
+      <dl class="nuvem-dl">
+        <div><dt>Conta</dt><dd>${esc(nuvemUser.email || '')}</dd></div>
+        <div><dt>Última cópia na nuvem</dt><dd>${sync ? new Date(sync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</dd></div>
+        <div><dt>Fotos aguardando envio</dt><dd>${fila}</dd></div>
+      </dl>
+      <p class="nuvem-txt muted">Tudo continua salvo neste celular e funciona sem internet. As alterações vão para a nuvem sozinhas quando houver conexão.</p>
+      <div class="med-botoes">
+        <button type="button" class="btn-sec" id="nuvemSair">Sair da conta</button>
+        <button type="button" class="btn-pri" id="nuvemSync">Sincronizar agora</button>
+      </div></div></section>`;
+  }
+  $('nuvem').innerHTML = html;
+}
+
+const ERROS_LOGIN = [
+  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/email not confirmed/i, 'Confirme seu e-mail: abra o link que enviamos e depois entre aqui.'],
+  [/already registered|already exists/i, 'Já existe uma conta com esse e-mail. Use "Entrar".'],
+  [/password should be at least|weak password/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+  [/signups not allowed|signup is disabled/i, 'Criação de contas desativada neste app.'],
+  [/rate limit|too many/i, 'Muitas tentativas. Espere alguns minutos e tente de novo.'],
+  [/fetch|network/i, 'Sem conexão com a internet.'],
+];
+const msgErro = e => (ERROS_LOGIN.find(([r]) => r.test(e && e.message)) || [0, 'Não foi possível entrar agora. Tente de novo.'])[1];
+
+function iniciarTelaNuvem() {
+  const box = $('nuvem');
+  const aviso = t => { nuvemMsg = t; const a = $('nuvemAviso'); if (a) a.textContent = t; };
+  const credenciais = () => {
+    const email = $('nuvemEmail').value.trim(), senha = $('nuvemSenha').value;
+    if (!/^\S+@\S+\.\S+$/.test(email)) { aviso('Digite um e-mail válido.'); $('nuvemEmail').focus(); return null; }
+    if (senha.length < 6) { aviso('A senha precisa ter pelo menos 6 caracteres.'); $('nuvemSenha').focus(); return null; }
+    return { email, password: senha };
+  };
+  box.addEventListener('submit', async ev => {
+    if (ev.target.id !== 'nuvemForm') return;
+    ev.preventDefault();
+    if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
+    const c = credenciais(); if (!c) return;
+    aviso('Entrando…');
+    const { error } = await sb.auth.signInWithPassword(c);
+    if (error) { aviso(msgErro(error)); return; }
+    nuvemMsg = '';
+    // onAuthStateChange dispara a sincronização
+  });
+  box.addEventListener('click', async ev => {
+    const t = ev.target;
+    if (t.closest('#nuvemCriar')) {
+      if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
+      const c = credenciais(); if (!c) return;
+      aviso('Criando conta…');
+      const { data, error } = await sb.auth.signUp({ ...c, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) { aviso(msgErro(error)); return; }
+      aviso(data.session ? '' : 'Conta criada! Enviamos um e-mail de confirmação: abra o link e depois entre aqui.');
+    } else if (t.closest('#nuvemSync')) {
+      await sincronizar(true);
+    } else if (t.closest('#nuvemSair')) {
+      if (!confirm('Sair da conta? Os dados continuam neste celular, mas deixam de ser copiados para a nuvem.')) return;
+      await sb.auth.signOut();
+      renderNuvem();
+    }
+  });
+}

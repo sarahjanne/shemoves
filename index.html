@@ -20,6 +20,7 @@
         <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo" data-only="treino"></div>
         <div class="view-name" data-only="relatorio">Relatório</div>
         <div class="view-name" data-only="medidas">Medidas</div>
+        <div class="view-name" data-only="nuvem">Conta</div>
       </div>
       <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
       <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
@@ -27,6 +28,7 @@
 
     <main id="relatorio" data-only="relatorio"></main>
     <main id="medidas" data-only="medidas"></main>
+    <main id="nuvem" data-only="nuvem"></main>
     <!-- versão para o PDF (os 4 treinos): só aparece na impressão -->
     <div id="pdf" class="print-only"></div>
 
@@ -70,6 +72,7 @@
     <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
     <button type="button" data-view="medidas">Medidas do corpo <small>avaliação mensal, peso, fotos e comparação</small></button>
     <div class="menu-sep" role="separator"></div>
+    <button type="button" data-view="nuvem" id="menuNuvem" data-st="off">Conta e nuvem <small id="menuNuvemTxt">Só neste celular</small></button>
     <button type="button" id="menuBackup">Fazer backup <small>treinos, medidas e fotos num arquivo</small></button>
     <button type="button" id="menuRestaurar">Restaurar backup <small>abre o Drive/Arquivos para escolher o arquivo SHEMOVES-backup</small></button>
     <!-- sem "accept": no Android, o arquivo salvo pelo Drive muitas vezes não é reconhecido como .json e ficaria apagado no seletor.
@@ -103,10 +106,12 @@
     <div class="player-frame" id="playerFrame"></div>
   </div>
 
-  <!-- 1) dados dos treinos  2) fotos e backup  3) medidas do corpo  4) lógica do app -->
+  <!-- 0) configuração da nuvem  1) dados dos treinos  2) fotos e backup  3) medidas do corpo  4) conta e nuvem  5) lógica do app -->
+  <script src="js/config.js"></script>
   <script src="js/treinos.js"></script>
   <script src="js/fotos.js"></script>
   <script src="js/medidas.js"></script>
+  <script src="js/nuvem.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

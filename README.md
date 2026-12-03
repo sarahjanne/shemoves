@@ -81,10 +81,11 @@ Se nada acontecer ao tocar no botão, o app provavelmente está aberto dentro de
 
 ## Onde os dados ficam
 
-Séries, cargas e datas ficam salvas **no próprio navegador** (localStorage), sem conta nem servidor:
+Tudo é salvo **no próprio celular** (séries, cargas e medidas no localStorage; fotos no IndexedDB), então o app funciona sem internet na academia.
 
-- Cada navegador e cada celular guarda os seus dados. Use sempre o mesmo para não espalhar o histórico.
-- Limpar os dados do site no navegador apaga o histórico e as fotos. Faça **backup** (menu ☰) de vez em quando.
+- **Com a conta conectada** (menu ☰ → **Conta e nuvem**), cada alteração também vai para a nuvem (Supabase) sozinha. Sem internet, fica na fila e é enviada quando a conexão voltar. O ponto colorido no menu mostra o estado: verde = salvo na nuvem, amarelo = enviando ou aguardando internet, rosa = erro (os dados continuam no celular).
+- Num celular novo, é só entrar na mesma conta: os dados vêm da nuvem e as fotos são baixadas quando aparecem na tela.
+- **Sem conta**, os dados ficam só neste navegador: limpar os dados do site apaga tudo. Nesse caso, faça **backup** (menu ☰) de vez em quando.
 
 ## Estrutura dos arquivos
 
@@ -93,9 +94,12 @@ meus-treinos/
 ├── index.html        → a página
 ├── css/style.css     → cores, fontes, visual e layout do PDF
 ├── js/treinos.js     → OS TREINOS: é aqui que você acrescenta ou corrige exercícios
+├── js/config.js      → endereço e chave pública do Supabase (nuvem)
 ├── js/fotos.js       → fotos de progresso (guardadas no navegador) e backup
 ├── js/medidas.js     → a tela de medidas do corpo (formulário, comparação, gráfico)
-└── js/app.js         → a lógica (séries, cargas, cronômetro, menu, relatório, PDF)
+├── js/nuvem.js       → conta e sincronização com a nuvem (Supabase)
+├── js/app.js         → a lógica (séries, cargas, cronômetro, menu, relatório, PDF)
+└── supabase/schema.sql → tabela, pasta de fotos e regras de segurança do Supabase
 ```
 
 ## Abrir no VS Code
@@ -155,6 +159,27 @@ O cronômetro de descanso usa o **menor** tempo indicado no PDF (ex.: 90 s quand
 - **Não mude o `id`** de um exercício que você já usou: as cargas salvas estão ligadas a ele.
 - Se a página ficar em branco depois de uma edição, abra o console do navegador (F12): quase sempre é uma vírgula ou uma chave `}` faltando em `treinos.js`.
 
-## Colocar no celular
+## Colocar no celular (Vercel) e ligar a nuvem (Supabase)
 
-Para usar no celular sem o computador ligado, publique a pasta de graça no **GitHub Pages** ou no **Netlify Drop** (arraste a pasta em app.netlify.com/drop). Depois, no celular, abra o endereço e use **Adicionar à tela inicial**.
+### 1. Supabase: banco, fotos e login
+
+1. Crie uma conta em supabase.com e um **New project** (anote a senha do banco; a região mais perto é *South America (São Paulo)*).
+2. No projeto, abra **SQL Editor → New query**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**. Isso cria a tabela dos dados, a pasta **privada** de fotos e as regras que fazem cada conta ver só os próprios dados.
+3. Abra **Project Settings → API** (ou o botão **Connect**) e copie a **Project URL** e a chave **anon / publishable**. Cole as duas em `js/config.js`. Nunca use a chave *service_role / secret* no app.
+4. Em **Authentication → URL Configuration**, coloque em **Site URL** o endereço que a Vercel vai dar (passo 2), para o link de confirmação do e-mail abrir o app.
+
+### 2. Vercel: publicar o site
+
+1. Faça commit e push do projeto no GitHub.
+2. Em vercel.com, entre com a conta do GitHub, clique em **Add New → Project**, escolha o repositório e clique em **Deploy** (não precisa configurar nada: é um site estático).
+3. A cada push no GitHub, a Vercel publica a versão nova sozinha.
+
+### 3. No celular
+
+1. Abra o endereço da Vercel e use **Adicionar à tela inicial**.
+2. Menu ☰ → **Conta e nuvem** → **Criar conta** (e-mail e senha) → confirme pelo link do e-mail → **Entrar**. Na primeira vez, tudo o que já está no celular, fotos incluídas, vai para a nuvem.
+3. Depois de criar a sua conta, desligue novas contas em **Authentication → Sign In / Providers → Allow new users to sign up** (desmarque). Assim ninguém mais cria conta no seu app.
+
+**Usava o app em outro endereço** (ex.: GitHub Pages)? Os dados do navegador ficam presos ao endereço antigo. Lá, faça **Fazer backup**; no endereço novo, **Restaurar backup** e depois entre na conta.
+
+**Plano gratuito do Supabase**: projetos parados por muito tempo podem ser pausados e há limite de espaço para fotos (confira os limites atuais no site). Se o projeto pausar, o app continua funcionando no celular e volta a sincronizar quando você reativar o projeto no painel.

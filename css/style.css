@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 /* ---------- menu ---------- */
 /* cada tela mostra só o que é dela */
 body:not([data-tela="treino"]) [data-only="treino"],body:not([data-tela="relatorio"]) [data-only="relatorio"],
-body:not([data-tela="medidas"]) [data-only="medidas"]{display:none!important}
+body:not([data-tela="medidas"]) [data-only="medidas"],body:not([data-tela="nuvem"]) [data-only="nuvem"]{display:none!important}
 .topbar .brand{margin-right:auto}
 .menu-btn{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
 .menu-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
@@ -270,6 +270,27 @@ h3.sub small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-
   border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;padding:0}
 .menu-sep{height:1px;background:var(--line);margin:8px 6px}
 .btn-pri:disabled{opacity:.6;cursor:wait}
+
+/* ---------- conta e nuvem ---------- */
+.nuvem-st{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;font-size:14px}
+.nuvem-st i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.nuvem-st[data-st="ok"] i{background:var(--done)}
+.nuvem-st[data-st="sinc"] i,.nuvem-st[data-st="pendente"] i{background:#D49A1F}
+.nuvem-st[data-st="erro"] i{background:var(--accent)}
+.nuvem-txt{margin:0;font-size:14px}
+.nuvem-txt.muted{color:var(--muted);font-size:13px}
+.nuvem-txt code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:5px}
+.med-form input[type="email"],.med-form input[type="password"]{text-align:left}
+.nuvem-dl{margin:0;display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.nuvem-dl div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}
+.nuvem-dl div:first-child{border-top:0}
+.nuvem-dl dt{color:var(--muted)}
+.nuvem-dl dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+/* bolinha de status ao lado de "Conta e nuvem" no menu */
+#menuNuvem small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--muted);vertical-align:1px}
+#menuNuvem[data-st="ok"] small::before{background:var(--done)}
+#menuNuvem[data-st="sinc"] small::before,#menuNuvem[data-st="pendente"] small::before{background:#D49A1F}
+#menuNuvem[data-st="erro"] small::before{background:var(--accent)}
 
 /* ---------- exportar PDF (impressão) ---------- */
 @media print{

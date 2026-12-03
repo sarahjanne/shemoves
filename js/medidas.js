@@ -266,8 +266,9 @@ async function salvarMedidas(form) {
     for (const [p, blob] of Object.entries(fotosRascunho)) {
       const k = fotoChave(av.id, p); fotoEsquecer(k);
       if (blob) await fotoGravar(k, blob); else await fotoApagar(k);
+      nuvemFoto(k, blob ? 'up' : 'del');
     }
-    if (outra) for (const p of outra.fotos || []) { const k = fotoChave(outra.id, p); fotoEsquecer(k); await fotoApagar(k); }
+    if (outra) for (const p of outra.fotos || []) { const k = fotoChave(outra.id, p); fotoEsquecer(k); await fotoApagar(k); nuvemFoto(k, 'del'); }
   } catch (e) {
     botao.disabled = false;
     aviso('Não foi possível salvar as fotos (o espaço do aparelho pode estar cheio). As medidas não foram salvas; tente de novo.');
@@ -356,7 +357,7 @@ function iniciarMedidas() {
       const av = store.medidas.find(a => a.id === del.dataset.medDel); if (!av) return;
       if (!confirm(`Excluir a avaliação de ${fmtDia(av.data)}? Isso não pode ser desfeito.`)) return;
       store.medidas = store.medidas.filter(a => a !== av); save();
-      (av.fotos || []).forEach(p => { const k = fotoChave(av.id, p); fotoEsquecer(k); fotoApagar(k).catch(() => {}); });
+      (av.fotos || []).forEach(p => { const k = fotoChave(av.id, p); fotoEsquecer(k); fotoApagar(k).catch(() => {}); nuvemFoto(k, 'del'); });
       if (medEditando === av.id) { medEditando = null; medFormNovo = true; }
       medAviso = `Avaliação de ${fmtDia(av.data)} excluída.`;
       const y = scrollY; renderMedidas(); scrollTo(0, y); return;

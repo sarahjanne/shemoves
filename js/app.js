@@ -10,7 +10,8 @@ const KEY = 'meusTreinos.v1';
 let store = { treino: CHAVES[0], porTreino: {} };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.porTreino) store = s; } catch (e) {}
 if (!TREINOS[store.treino]) store.treino = CHAVES[0];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+// toda alteração salva no celular também vai para a nuvem, se a conta estiver conectada (js/nuvem.js)
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} nuvemAlterado(); };
 
 // A semana é uma só para o app inteiro: os 4 treinos da semana ficam juntos.
 const TOTAL_SEMANAS = Math.max(...CHAVES.map(k => TREINOS[k].semanas || 6));
@@ -33,8 +34,8 @@ function contagem(k, sem) {
 const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 function registrarDia(d) { d.datas ||= []; const h = hoje(); if (!d.datas.includes(h)) d.datas.push(h); }
 
-// Tela aberta: 'treino' (padrão), 'relatorio' ou 'medidas' (js/medidas.js)
-if (!['relatorio', 'medidas'].includes(store.view)) store.view = 'treino';
+// Tela aberta: 'treino' (padrão), 'relatorio', 'medidas' (js/medidas.js) ou 'nuvem' (js/nuvem.js)
+if (!['relatorio', 'medidas', 'nuvem'].includes(store.view)) store.view = 'treino';
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -50,6 +51,7 @@ function render() {
   document.body.dataset.tela = store.view;
   if (store.view === 'relatorio') { renderRelatorio(); return; }
   if (store.view === 'medidas') { renderMedidas(); return; }
+  if (store.view === 'nuvem') { renderNuvem(); return; }
   const T = treinoAtual(), est = estadoTreino(), sem = store.semana;
   const d = semanaDados(sem), anterior = est.semanas[sem - 1];
 
@@ -354,8 +356,10 @@ $('tPlus').onclick = () => { fim = Math.max(fim, Date.now()) + 15000; TM.classLi
 $('tStop').onclick = () => { clearInterval(tick); TM.hidden = true; try { lock && lock.release(); } catch (e) {} lock = null; };
 
 iniciarMedidas();
+iniciarTelaNuvem();
 // backup (js/fotos.js): pelo menu
 $('menuBackup').addEventListener('click', () => { abrirMenu(false); exportarBackup().catch(() => alert('Não foi possível gerar o backup.')); });
 $('menuRestaurar').addEventListener('click', () => { abrirMenu(false); $('backupInput').click(); });
 $('backupInput').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importarBackup(f); });
 render();
+iniciarNuvem();
