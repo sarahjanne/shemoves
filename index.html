@@ -59,6 +59,23 @@
     </div>
   </div>
 
+  <!-- vídeo do exercício, flutuando por cima do app (fica depois do cronômetro de propósito: o CSS sobe o vídeo quando o cronômetro aparece) -->
+  <div class="player" id="player" hidden role="dialog" aria-label="Vídeo do exercício">
+    <div class="player-bar" id="playerBar">
+      <span class="player-tt" id="playerTt"></span>
+      <a id="playerYt" href="#" target="_blank" rel="noopener" aria-label="Abrir no YouTube" title="Abrir no YouTube">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V13H3V4h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <button type="button" id="playerSize" aria-pressed="false" aria-label="Aumentar vídeo" title="Aumentar/diminuir">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5V3h3.5M13 9.5V13H9.5M3 3l4 4M13 13l-4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" id="playerClose" aria-label="Fechar vídeo" title="Fechar">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="player-frame" id="playerFrame"></div>
+  </div>
+
   <!-- 1) dados dos treinos  2) lógica do app -->
   <script src="js/treinos.js"></script>
   <script src="js/app.js"></script>

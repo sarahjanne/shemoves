@@ -40,6 +40,8 @@ if (store.view !== 'relatorio') store.view = 'treino';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ytIcon = '<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect width="22" height="16" rx="4" fill="var(--accent)"/><path d="M9 4.5v7l6-3.5z" fill="#fff"/></svg>';
+// ID do vídeo a partir do link (youtu.be/ID, youtube.com/shorts/ID ou watch?v=ID)
+const ytId = u => { const m = String(u).match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|[?&]v=)([\w-]{11})/); return m ? m[1] : null; };
 const treinoAtual = () => TREINOS[store.treino];
 const acharExercicio = id => { for (const b of treinoAtual().blocos) for (const e of b.exercicios) if (e.id === id) return e; };
 
@@ -76,7 +78,8 @@ function render() {
           ${e.descansoTxt ? `<div><b>Descanso</b>${esc(e.descansoTxt)}</div>` : ''}
         </div>
         ${e.obs ? `<div class="note">${esc(e.obs)}</div>` : ''}
-        <div class="vids">${(e.videos || []).map(([l, u]) => `<a class="vid" href="${u}" target="_blank" rel="noopener">${ytIcon}${esc(l)}</a>`).join('')}</div>
+        <div class="vids">${(e.videos || []).map(([l, u]) => { const id = ytId(u);
+          return `<a class="vid" href="${u}" target="_blank" rel="noopener"${id ? ` data-yt="${id}" data-nome="${esc(e.nome + ' · ' + l)}"${/\/shorts\//.test(u) ? ' data-short' : ''}` : ''}>${ytIcon}${esc(l)}</a>`; }).join('')}</div>
         <div class="sets">${e.series.map((s, i) => {
           const k = e.id + '_' + i, on = !!d.feito[k], ph = anterior && anterior.kg[k] ? anterior.kg[k] : '';
           return `<div class="set${on ? ' on' : ''}">
@@ -225,6 +228,8 @@ document.addEventListener('click', ev => { if (menuAberto() && !ev.target.closes
 
 // ---------- eventos ----------
 document.addEventListener('click', ev => {
+  const vl = ev.target.closest('.vid[data-yt]');
+  if (vl) { ev.preventDefault(); abrirVideo(vl); return; }
   const vb = ev.target.closest('[data-view]');
   if (vb) { store.view = vb.dataset.view; if (store.view === 'relatorio') store.relTreino = store.treino; save(); abrirMenu(false); render(); window.scrollTo(0, 0); return; }
   if (ev.target.closest('#pdfBtn')) { exportarPdf(); return; }
@@ -261,6 +266,53 @@ resetBox.addEventListener('click', ev => {
   else if (t.id === 'resetNo') restaurarReset();
 });
 function restaurarReset() { resetBox.innerHTML = '<button type="button" id="resetBtn">Zerar este treino</button>'; }
+
+// ---------- vídeo flutuante ----------
+// O vídeo do YouTube abre numa janelinha por cima do app, que continua aberta
+// enquanto você rola a tela e marca as séries. Dá para arrastar pela barra de cima,
+// aumentar/diminuir e fechar. O link original continua no ↗, caso o vídeo não
+// possa ser exibido fora do YouTube.
+// (O Picture-in-Picture do navegador só funciona com vídeos do próprio site, não com
+// os do YouTube incorporados, por isso a janelinha é do app.)
+const PL = $('player'), PF = $('playerFrame'), PB = $('playerBar'), PS = $('playerSize');
+function abrirVideo(a) {
+  const nome = a.dataset.nome || 'Vídeo';
+  $('playerTt').textContent = nome;
+  $('playerYt').href = a.href;
+  PL.classList.toggle('short', a.hasAttribute('data-short'));
+  PF.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${a.dataset.yt}?autoplay=1&playsinline=1&rel=0"
+    title="${esc(nome)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  PL.hidden = false; posicionar(PL.offsetLeft, PL.offsetTop);
+}
+function fecharVideo() { PL.hidden = true; PF.innerHTML = ''; } // tirar o iframe faz o vídeo parar
+$('playerClose').addEventListener('click', fecharVideo);
+PS.addEventListener('click', () => {
+  const big = PL.classList.toggle('big');
+  PS.setAttribute('aria-pressed', big);
+  PS.setAttribute('aria-label', big ? 'Diminuir vídeo' : 'Aumentar vídeo');
+  posicionar(PL.offsetLeft, PL.offsetTop);
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !PL.hidden && !menuAberto()) fecharVideo(); });
+
+// arrastar pela barra de cima; a janelinha nunca sai da tela
+let arrasto = null;
+function posicionar(x, y) {
+  if (!PL.style.left) return; // ainda no canto padrão (definido no CSS)
+  const mx = innerWidth - PL.offsetWidth - 8, my = innerHeight - PL.offsetHeight - 8;
+  PL.style.left = Math.max(8, Math.min(x, mx)) + 'px';
+  PL.style.top = Math.max(8, Math.min(y, my)) + 'px';
+}
+PB.addEventListener('pointerdown', ev => {
+  if (ev.target.closest('button,a')) return;
+  const r = PL.getBoundingClientRect();
+  arrasto = { dx: ev.clientX - r.left, dy: ev.clientY - r.top };
+  PL.style.left = r.left + 'px'; PL.style.top = r.top + 'px'; PL.style.right = PL.style.bottom = 'auto';
+  PL.classList.add('drag'); PB.setPointerCapture(ev.pointerId);
+});
+PB.addEventListener('pointermove', ev => { if (arrasto) posicionar(ev.clientX - arrasto.dx, ev.clientY - arrasto.dy); });
+['pointerup', 'pointercancel'].forEach(t => PB.addEventListener(t, () => { arrasto = null; PL.classList.remove('drag'); }));
+window.addEventListener('resize', () => posicionar(PL.offsetLeft, PL.offsetTop));
 
 // ---------- cronômetro de descanso ----------
 let fim = 0, tick = null, audio = null, lock = null;

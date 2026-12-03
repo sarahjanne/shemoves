@@ -32,7 +32,7 @@ Em cada exercício:
 
 - Toque no **número da série** para marcar como feita. O cronômetro de descanso começa sozinho, com o tempo do PDF. Use **+15s** se precisar de mais tempo.
 - Anote a **carga em kg** de cada série. O campo mostra, em cinza, a carga que você usou na semana anterior.
-- Os botões de vídeo abrem a demonstração no YouTube.
+- Os botões de vídeo abrem a demonstração numa **janelinha flutuante** no próprio app: ela fica aberta enquanto você rola a tela e marca as séries. Arraste pela barra de cima para mudar de lugar, use ⤢ para aumentar ou diminuir e ✕ para fechar. Se o vídeo não carregar, toque em ↗ para abrir no YouTube.
 
 **Zerar este treino** (no rodapé) apaga as séries e cargas só do treino aberto, só na semana escolhida.
 
