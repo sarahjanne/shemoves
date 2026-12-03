@@ -47,6 +47,26 @@ O botão ☰ no canto do topo abre o menu pela lateral esquerda. Para fechar, to
 
 A data do treino é gravada quando você marca uma série ou anota uma carga. O que foi registrado antes dessa função existir aparece como "sem data".
 
+### Medidas do corpo (avaliação mensal)
+
+No menu ☰, **Medidas do corpo** abre a tela para registrar a avaliação do mês:
+
+- **Nova avaliação**: escolha a data e preencha o **peso** (kg) e as medidas em cm: pescoço, busto, cintura, abdômen e quadril; coxa, panturrilha, bíceps e antebraço, cada um com **direita** e **esquerda**. Não precisa preencher tudo. Os campos mostram, em cinza, a medida da avaliação anterior. Aceita vírgula ou ponto (72,5 ou 72.5).
+- **Comparação**: a avaliação mais recente comparada com a **anterior** ou com a **primeira** (escolha nos botões). Mostra peso, cintura, abdômen e quadril em destaque e a tabela de todas as medidas com a variação. ▲ aumentou, ▼ diminuiu.
+- **Evolução**: gráfico da medida escolhida ao longo das avaliações. Toque num ponto para ver a data e o valor.
+- **Histórico**: todas as avaliações lado a lado, uma coluna por data, e o total entre a primeira e a última. Abaixo, a lista de avaliações com **Editar** e **Excluir**.
+- **Exportar medidas em PDF**: o mesmo relatório (comparação, gráfico e histórico) para salvar ou enviar, do mesmo jeito que o relatório de cargas.
+
+Salvar uma avaliação numa data que já tem outra pergunta se você quer substituir.
+
+**Fotos de progresso**: no formulário, toque em **Frente**, **Lado** ou **Costas** para tirar a foto ou escolher da galeria. Dá para trocar (toque em "trocar") ou remover (✕) antes de salvar. As fotos aparecem lado a lado na **Comparação** (a avaliação comparada × a mais recente); toque numa foto para ampliar. Elas ficam só neste celular, reduzidas para ~200–300 KB cada, e **não vão para o PDF**.
+
+### Backup
+
+No menu ☰, **Fazer backup** gera um arquivo `SHEMOVES-backup-AAAA-MM-DD.json` com treinos, cargas, medidas e fotos. No celular abre a tela de compartilhar: salve no Google Drive, em Arquivos ou mande para você mesma. **Restaurar backup** traz os dados de um desses arquivos e substitui o que está no aparelho.
+
+Faça backup de vez em quando, principalmente depois de cada avaliação com fotos: se os dados do navegador forem apagados, é o backup que recupera tudo.
+
 ### Exportar o relatório em PDF
 
 Na tela de relatório, toque em **Exportar relatório em PDF**, logo acima de "Progressão de carga". O PDF inclui os dias treinados e a progressão de carga dos **4 treinos**, um treino por página, sempre em fundo claro. Na janela que abrir:
@@ -64,7 +84,7 @@ Se nada acontecer ao tocar no botão, o app provavelmente está aberto dentro de
 Séries, cargas e datas ficam salvas **no próprio navegador** (localStorage), sem conta nem servidor:
 
 - Cada navegador e cada celular guarda os seus dados. Use sempre o mesmo para não espalhar o histórico.
-- Limpar os dados do site no navegador apaga o histórico. Exporte o PDF de vez em quando como cópia.
+- Limpar os dados do site no navegador apaga o histórico e as fotos. Faça **backup** (menu ☰) de vez em quando.
 
 ## Estrutura dos arquivos
 
@@ -73,6 +93,8 @@ meus-treinos/
 ├── index.html        → a página
 ├── css/style.css     → cores, fontes, visual e layout do PDF
 ├── js/treinos.js     → OS TREINOS: é aqui que você acrescenta ou corrige exercícios
+├── js/fotos.js       → fotos de progresso (guardadas no navegador) e backup
+├── js/medidas.js     → a tela de medidas do corpo (formulário, comparação, gráfico)
 └── js/app.js         → a lógica (séries, cargas, cronômetro, menu, relatório, PDF)
 ```
 

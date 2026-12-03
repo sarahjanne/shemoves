@@ -19,12 +19,14 @@
         <div class="brand">SHE<b>MOVES</b></div>
         <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo" data-only="treino"></div>
         <div class="view-name" data-only="relatorio">Relatório</div>
+        <div class="view-name" data-only="medidas">Medidas</div>
       </div>
       <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
       <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
     </header>
 
     <main id="relatorio" data-only="relatorio"></main>
+    <main id="medidas" data-only="medidas"></main>
     <!-- versão para o PDF (os 4 treinos): só aparece na impressão -->
     <div id="pdf" class="print-only"></div>
 
@@ -41,7 +43,7 @@
     <main id="app" data-only="treino"></main>
 
     <div class="foot">
-      <span>Cargas e séries ficam salvas neste navegador.</span>
+      <span>Seus dados ficam salvos neste navegador.</span>
       <span class="row" id="resetBox" data-only="treino"><button type="button" id="resetBtn">Zerar este treino</button></span>
     </div>
   </div>
@@ -66,7 +68,21 @@
     </div>
     <button type="button" data-view="treino">Treino do dia <small>séries, cargas e cronômetro</small></button>
     <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
+    <button type="button" data-view="medidas">Medidas do corpo <small>avaliação mensal, peso, fotos e comparação</small></button>
+    <div class="menu-sep" role="separator"></div>
+    <button type="button" id="menuBackup">Fazer backup <small>treinos, medidas e fotos num arquivo</small></button>
+    <button type="button" id="menuRestaurar">Restaurar backup <small>trazer os dados de um arquivo de backup</small></button>
+    <input type="file" id="backupInput" accept=".json,application/json" hidden>
   </nav>
+
+  <!-- foto de progresso ampliada -->
+  <div class="foto-zoom" id="fotoZoom" hidden role="dialog" aria-label="Foto ampliada">
+    <button type="button" class="foto-zoom-x" id="fotoZoomX" aria-label="Fechar foto">
+      <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <img id="fotoZoomImg" alt="">
+    <p id="fotoZoomTt"></p>
+  </div>
 
   <!-- vídeo do exercício, flutuando por cima do app (fica depois do cronômetro de propósito: o CSS sobe o vídeo quando o cronômetro aparece) -->
   <div class="player" id="player" hidden role="dialog" aria-label="Vídeo do exercício">
@@ -85,8 +101,10 @@
     <div class="player-frame" id="playerFrame"></div>
   </div>
 
-  <!-- 1) dados dos treinos  2) lógica do app -->
+  <!-- 1) dados dos treinos  2) fotos e backup  3) medidas do corpo  4) lógica do app -->
   <script src="js/treinos.js"></script>
+  <script src="js/fotos.js"></script>
+  <script src="js/medidas.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

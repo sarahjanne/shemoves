@@ -33,8 +33,8 @@ function contagem(k, sem) {
 const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 function registrarDia(d) { d.datas ||= []; const h = hoje(); if (!d.datas.includes(h)) d.datas.push(h); }
 
-// Tela aberta: 'treino' (padrão) ou 'relatorio'
-if (store.view !== 'relatorio') store.view = 'treino';
+// Tela aberta: 'treino' (padrão), 'relatorio' ou 'medidas' (js/medidas.js)
+if (!['relatorio', 'medidas'].includes(store.view)) store.view = 'treino';
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -49,6 +49,7 @@ const acharExercicio = id => { for (const b of treinoAtual().blocos) for (const 
 function render() {
   document.body.dataset.tela = store.view;
   if (store.view === 'relatorio') { renderRelatorio(); return; }
+  if (store.view === 'medidas') { renderMedidas(); return; }
   const T = treinoAtual(), est = estadoTreino(), sem = store.semana;
   const d = semanaDados(sem), anterior = est.semanas[sem - 1];
 
@@ -209,11 +210,13 @@ function exportarPdf() {
     alert('Este navegador não permite salvar em PDF. Abra o app no Chrome ou no Safari e tente de novo.');
     return;
   }
-  renderRelatorio(true);
+  montarPdf();
   window.print();
 }
+// Na tela de medidas o PDF é o das medidas; nas outras, o relatório de cargas
+const montarPdf = () => (store.view === 'medidas' ? renderMedidas(true) : renderRelatorio(true));
 // Imprimir pelo menu do próprio navegador também gera o relatório completo
-window.addEventListener('beforeprint', () => renderRelatorio(true));
+window.addEventListener('beforeprint', montarPdf);
 
 // ---------- menu ----------
 // Gaveta lateral: abre pelo ☰ e fecha pelo ✕, tocando no fundo escuro, com Esc
@@ -350,4 +353,9 @@ function apitar() {
 $('tPlus').onclick = () => { fim = Math.max(fim, Date.now()) + 15000; TM.classList.remove('zero'); clearInterval(tick); tick = setInterval(desenhar, 250); desenhar(); };
 $('tStop').onclick = () => { clearInterval(tick); TM.hidden = true; try { lock && lock.release(); } catch (e) {} lock = null; };
 
+iniciarMedidas();
+// backup (js/fotos.js): pelo menu
+$('menuBackup').addEventListener('click', () => { abrirMenu(false); exportarBackup().catch(() => alert('Não foi possível gerar o backup.')); });
+$('menuRestaurar').addEventListener('click', () => { abrirMenu(false); $('backupInput').click(); });
+$('backupInput').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importarBackup(f); });
 render();

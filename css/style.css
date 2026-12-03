@@ -105,7 +105,9 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ---------- menu ---------- */
-body[data-tela="treino"] [data-only="relatorio"],body[data-tela="relatorio"] [data-only="treino"]{display:none!important}
+/* cada tela mostra só o que é dela */
+body:not([data-tela="treino"]) [data-only="treino"],body:not([data-tela="relatorio"]) [data-only="relatorio"],
+body:not([data-tela="medidas"]) [data-only="medidas"]{display:none!important}
 .topbar .brand{margin-right:auto}
 .menu-btn{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
 .menu-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
@@ -166,6 +168,101 @@ html{scrollbar-gutter:stable} /* travar a rolagem com o menu aberto não desloca
 .rel-actions{display:flex;justify-content:flex-end;margin-top:14px}
 .rel-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:10px;padding:9px 14px;font:600 14px var(--body);cursor:pointer}
 .print-head,.print-only{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- medidas do corpo ---------- */
+.med-form{gap:16px}
+.med-top{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.campo{display:grid;gap:4px;min-width:0}
+.campo>span:first-child,.med-pares .col{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.inp{display:flex;align-items:center;gap:6px;min-width:0}
+.inp i{font-style:normal;font-size:13px;color:var(--muted)}
+/* 16px nos campos: o iPhone não dá zoom ao tocar */
+.med-form input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);
+  font:500 16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
+.med-form input:focus{border-color:var(--accent);background:var(--surface);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.med-form input[type="date"]{text-align:left;min-height:46px}
+.campo.destaque input{font:700 24px/1 var(--display);padding:9px 10px;letter-spacing:.02em}
+.med-grupo{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;min-width:0}
+.med-grupo legend{padding:0 8px 0 0;font:600 18px var(--display);letter-spacing:.04em;text-transform:uppercase}
+.med-grupo legend small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-transform:none}
+.med-itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px 12px;margin-top:6px}
+.med-pares{display:grid;grid-template-columns:minmax(84px,auto) 1fr 1fr;gap:8px 10px;align-items:center;margin-top:6px}
+.med-pares .col{text-align:center}
+.par-nome{font-weight:600;font-size:14px}
+.med-aviso{margin:0;font-size:13px;color:var(--accent);font-weight:600}
+.med-aviso:empty{display:none}
+.med-botoes{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn-pri,.btn-sec{border-radius:10px;padding:11px 18px;font:600 15px var(--body);cursor:pointer}
+.btn-pri{border:1px solid var(--accent);background:var(--accent);color:#fff}
+.btn-sec{border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.med-ok{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--done-soft);color:var(--done);font-weight:600;font-size:14px}
+.seg.dois{grid-template-columns:1fr 1fr}
+.med-stats div{gap:4px}
+.med-stats b{font-size:30px}
+.med-stats em{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seta{font-size:.8em;margin-right:1px}
+.ex.rel tr.grp th{padding-top:14px;font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border-top:0}
+.med-tab td,.med-tab th{text-align:right}
+.ex.rel.med-tab td:not(.vazio){font-weight:500}
+/* histórico com muitas datas: a coluna das medidas fica parada ao rolar para o lado */
+.med-hist tbody th,.med-hist thead th:first-child{position:sticky;left:0;z-index:1;background:var(--surface)}
+.med-lista li{grid-template-columns:1fr auto}
+.med-lista li>span:first-child{display:grid;gap:1px}
+.med-lista small{font-size:12px;color:var(--muted)}
+.med-acoes{display:flex;gap:6px}
+.med-acoes button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;font:600 13px var(--body);cursor:pointer}
+.med-acoes .danger{border-color:var(--accent);color:var(--accent)}
+.med-sel{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted)}
+.med-sel select{flex:1;max-width:280px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 15px var(--body)}
+.chart{position:relative;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px 8px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.chart .grade line{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--muted);font:11px var(--body);font-variant-numeric:tabular-nums}
+.chart .linha{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.chart text.rot{fill:var(--ink);font-weight:600;font-size:12px}
+.chart .cruz{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.chart-sub,.chart-tt{margin:6px 4px 0;font-size:12px;color:var(--muted)}
+.chart-tt{margin:10px 0 0;font-weight:600}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:8px;
+  white-space:nowrap;transform:translate(-50%,calc(-100% - 2px));margin-top:12px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.tip[hidden]{display:none}
+
+/* ---------- fotos de progresso ---------- */
+.fotos-form{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.foto-slot{position:relative;display:grid;gap:4px;min-width:0}
+.foto-add,.foto,.foto.vazia{display:block;width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;padding:0}
+.foto-add{display:grid;place-content:center;justify-items:center;gap:6px;border:1.5px dashed var(--line);background:var(--bg);color:var(--muted);
+  font:600 13px var(--body);cursor:pointer}
+.foto-add:hover{border-color:var(--accent);color:var(--accent)}
+.foto{border:1px solid var(--line);background:var(--bg);cursor:zoom-in}
+.foto img{display:block;width:100%;height:100%;object-fit:cover}
+.foto.sem img{display:none}
+.foto.vazia{display:grid;place-items:center;border:1px dashed var(--line);font-size:12px;color:var(--muted);cursor:default}
+.foto-x{position:absolute;top:6px;right:6px;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;
+  background:rgba(0,0,0,.6);color:#fff;font-size:13px;cursor:pointer;padding:0}
+.foto-troca{border:0;background:none;color:var(--muted);font:500 12px var(--body);cursor:pointer;padding:2px 0;text-align:center}
+.foto-troca:hover{color:var(--accent)}
+.fotos-comp{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
+h3.sub{font:600 18px var(--display);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:baseline;gap:8px}
+h3.sub small{font:500 12px var(--body);color:var(--muted);letter-spacing:0;text-transform:none}
+.fotos-par{display:grid;grid-template-columns:56px 1fr 1fr;gap:8px;align-items:center}
+.fotos-par.cab span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:center}
+.fotos-par .pose{font-weight:600;font-size:13px}
+.fotos-linha{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fotos-linha figure{margin:0;display:grid;gap:4px}
+.fotos-linha figcaption{font-size:12px;color:var(--muted);text-align:center}
+.fotos-comp .legend{margin:2px 0 0}
+.foto-zoom{position:fixed;inset:0;z-index:30;background:rgba(10,8,14,.94);display:grid;grid-template-rows:1fr auto;place-items:center;
+  padding:calc(56px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px));cursor:zoom-out}
+.foto-zoom[hidden]{display:none}
+.foto-zoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;cursor:default}
+.foto-zoom p{margin:10px 0 0;color:#F1EEF5;font:600 14px var(--body)}
+.foto-zoom-x{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;width:40px;height:40px;display:grid;place-items:center;
+  border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;padding:0}
+.menu-sep{height:1px;background:var(--line);margin:8px 6px}
+.btn-pri:disabled{opacity:.6;cursor:wait}
 
 /* ---------- exportar PDF (impressão) ---------- */
 @media print{
@@ -175,14 +272,22 @@ html{scrollbar-gutter:stable} /* travar a rolagem com o menu aberto não desloca
   body{padding:0;font-size:12px;background:#fff}
   .wrap{max-width:none}
   /* imprime só o bloco #pdf, seja qual for a tela aberta */
-  .wrap>:not(#pdf),.timer,.player,.menu,.menu-fundo{display:none!important}
+  .wrap>:not(#pdf),.timer,.player,.menu,.menu-fundo,.foto-zoom{display:none!important}
   #pdf{display:block!important}
   .print-head{display:block;border-bottom:2px solid var(--accent);padding-bottom:8px;margin-bottom:4px}
   .print-head h1{font-size:26px;margin-top:4px}
   .print-head p{margin:2px 0 0;color:var(--muted)}
   section.block{margin-top:16px}
   .treino-pdf{break-before:page}
-  .ex,.daylist li,.stats{break-inside:avoid}
+  .ex,.daylist li,.stats,.chart{break-inside:avoid}
+  .med-hist tbody th,.med-hist thead th:first-child{position:static}
+  /* medidas: título nunca sozinho no fim da página; tabelas longas podem continuar na
+     página seguinte (sem cortar uma linha no meio); gráfico num tamanho de folha */
+  section.block>h2,.chart-tt{break-after:avoid}
+  .ex.med-tab,.ex.med-hist{break-inside:auto}
+  .ex.rel tr{break-inside:avoid}
+  #pdf .chart{max-width:150mm}
+  #pdf .med-stats b{font-size:26px}
   .ex{border-radius:8px;padding:10px;margin-top:8px}
   .tbl{overflow:visible}
   .ex.rel table{font-size:11px}
