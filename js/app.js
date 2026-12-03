@@ -216,13 +216,19 @@ function exportarPdf() {
 window.addEventListener('beforeprint', () => renderRelatorio(true));
 
 // ---------- menu ----------
-const menu = $('menu'), menuBtn = $('menuBtn');
+// Gaveta lateral: abre pelo ☰ e fecha pelo ✕, tocando no fundo escuro, com Esc
+// ou ao escolher uma tela. Com ela aberta a página de trás não rola.
+const menu = $('menu'), menuBtn = $('menuBtn'), menuFundo = $('menuFundo');
 const menuAberto = () => menu.classList.contains('open');
 function abrirMenu(abrir) {
-  menu.classList.toggle('open', abrir); menuBtn.setAttribute('aria-expanded', abrir);
+  menu.classList.toggle('open', abrir); menuFundo.classList.toggle('open', abrir);
+  document.documentElement.classList.toggle('menu-aberto', abrir);
+  menuBtn.setAttribute('aria-expanded', abrir);
   menu.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === store.view ? 'page' : 'false'));
+  if (abrir) (menu.querySelector('[aria-current="page"]') || menu.querySelector('[data-view]')).focus({ preventScroll: true });
 }
 menuBtn.addEventListener('click', () => abrirMenu(!menuAberto()));
+$('menuClose').addEventListener('click', () => { abrirMenu(false); menuBtn.focus(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && menuAberto()) { abrirMenu(false); menuBtn.focus(); } });
 document.addEventListener('click', ev => { if (menuAberto() && !ev.target.closest('#menu,#menuBtn')) abrirMenu(false); });
 

@@ -110,11 +110,21 @@ body[data-tela="treino"] [data-only="relatorio"],body[data-tela="relatorio"] [da
 .menu-btn{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0}
 .menu-btn[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
 .view-name{font:600 18px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.menu{position:absolute;left:0;right:0;top:calc(100% - 1px);background:var(--surface);border:1px solid var(--line);border-radius:0 0 14px 14px;padding:6px;display:grid;gap:4px;box-shadow:0 10px 24px rgba(0,0,0,.12)}
-/* abre e fecha deslizando: fechado fica invisível e sem cliques; visibility espera a animação acabar */
-.menu{opacity:0;visibility:hidden;transform:translateY(-10px);pointer-events:none;transform-origin:top;
-  transition:opacity .22s ease,transform .22s ease,visibility 0s linear .22s}
-.menu.open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .22s ease,transform .22s ease,visibility 0s}
+/* gaveta lateral: fixa por cima da página (não ocupa espaço no layout) e entra pela esquerda.
+   Fechada fica fora da tela e invisível; visibility espera a animação acabar */
+.menu{position:fixed;top:0;bottom:0;left:0;z-index:20;width:min(300px,84vw);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--surface);border-right:1px solid var(--line);box-shadow:8px 0 32px rgba(0,0,0,.25);
+  display:flex;flex-direction:column;gap:4px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(16px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));
+  transform:translateX(-100%);visibility:hidden;transition:transform .25s ease,visibility 0s linear .25s}
+.menu.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
+.menu-fundo{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
+.menu-fundo.open{opacity:1;visibility:visible;transition:opacity .25s ease,visibility 0s}
+html.menu-aberto{overflow:hidden}
+html{scrollbar-gutter:stable} /* travar a rolagem com o menu aberto não desloca a página no computador */
+.menu-head{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px 6px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.menu .menu-close{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.menu .menu-close:hover{background:var(--bg)}
 .menu button{display:grid;text-align:left;gap:2px;border:0;border-radius:10px;background:transparent;color:var(--ink);padding:12px;font:600 16px var(--body);cursor:pointer}
 .menu button small{font-weight:400;font-size:12px;color:var(--muted)}
 .menu button:hover{background:var(--bg)}
@@ -165,7 +175,7 @@ body[data-tela="treino"] [data-only="relatorio"],body[data-tela="relatorio"] [da
   body{padding:0;font-size:12px;background:#fff}
   .wrap{max-width:none}
   /* imprime só o bloco #pdf, seja qual for a tela aberta */
-  .wrap>:not(#pdf),.timer,.player{display:none!important}
+  .wrap>:not(#pdf),.timer,.player,.menu,.menu-fundo{display:none!important}
   #pdf{display:block!important}
   .print-head{display:block;border-bottom:2px solid var(--accent);padding-bottom:8px;margin-bottom:4px}
   .print-head h1{font-size:26px;margin-top:4px}

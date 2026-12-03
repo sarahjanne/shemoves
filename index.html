@@ -20,10 +20,6 @@
         <div class="weeks" id="weeks" role="group" aria-label="Semana do ciclo" data-only="treino"></div>
         <div class="view-name" data-only="relatorio">Relatório</div>
       </div>
-      <nav class="menu" id="menu" aria-label="Menu">
-        <button type="button" data-view="treino">Treino do dia <small>séries, cargas e cronômetro</small></button>
-        <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
-      </nav>
       <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
       <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
     </header>
@@ -58,6 +54,19 @@
       <button type="button" id="tStop">Fechar</button>
     </div>
   </div>
+
+  <!-- menu lateral: fica fora da página (por cima de tudo), então abrir e fechar não mexe no layout -->
+  <div class="menu-fundo" id="menuFundo" aria-hidden="true"></div>
+  <nav class="menu" id="menu" aria-label="Menu">
+    <div class="menu-head">
+      <div class="brand">SHE<b>MOVES</b></div>
+      <button type="button" class="menu-close" id="menuClose" aria-label="Fechar menu">
+        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <button type="button" data-view="treino">Treino do dia <small>séries, cargas e cronômetro</small></button>
+    <button type="button" data-view="relatorio">Relatório de cargas <small>dias treinados e progressão</small></button>
+  </nav>
 
   <!-- vídeo do exercício, flutuando por cima do app (fica depois do cronômetro de propósito: o CSS sobe o vídeo quando o cronômetro aparece) -->
   <div class="player" id="player" hidden role="dialog" aria-label="Vídeo do exercício">

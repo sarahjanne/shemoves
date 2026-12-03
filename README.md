@@ -38,7 +38,7 @@ Em cada exercício:
 
 ### Menu ☰ e relatório
 
-O botão ☰ no canto do topo abre o menu:
+O botão ☰ no canto do topo abre o menu pela lateral esquerda. Para fechar, toque no ✕, no fundo escuro ou escolha uma das opções:
 
 - **Treino do dia**: a tela descrita acima.
 - **Relatório de cargas**:
