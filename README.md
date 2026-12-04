@@ -63,7 +63,7 @@ Salvar uma avaliação numa data que já tem outra pergunta se você quer substi
 
 ### Backup
 
-No menu ☰, **Fazer backup** gera um arquivo `SHEMOVES-backup-AAAA-MM-DD.json` com treinos, cargas, medidas e fotos. No celular abre a tela de compartilhar: salve no Google Drive, em Arquivos ou mande para você mesma. **Restaurar backup** abre o seletor de arquivos do celular (Google Drive, Arquivos, Downloads…): escolha o arquivo `SHEMOVES-backup-….json` e confirme. Os dados do backup substituem o que está no aparelho.
+No menu ☰ → **Configurações** → aba **Backup**, o botão **Fazer backup** gera um arquivo `SHEMOVES-backup-AAAA-MM-DD.json` com treinos, cargas, medidas e fotos. No celular abre a tela de compartilhar: salve no Google Drive, em Arquivos ou mande para você mesma. A tela mostra quando foi o último backup e avisa se já passou de 30 dias. **Restaurar backup** abre o seletor de arquivos do celular (Google Drive, Arquivos, Downloads…): escolha o arquivo `SHEMOVES-backup-….json` e confirme. Os dados do backup substituem o que está no aparelho.
 
 Faça backup de vez em quando, principalmente depois de cada avaliação com fotos: se os dados do navegador forem apagados, é o backup que recupera tudo.
 
@@ -99,6 +99,8 @@ meus-treinos/
 ├── js/fotos.js       → fotos de progresso (guardadas no navegador) e backup
 ├── js/medidas.js     → a tela de medidas do corpo (formulário, comparação, gráfico)
 ├── js/nuvem.js       → conta e sincronização com a nuvem (Supabase)
+├── js/configuracoes.js → tela Configurações (aba Backup)
+├── js/editor.js      → editor de treino (botão "Editar treino")
 ├── js/app.js         → a lógica (séries, cargas, cronômetro, menu, relatório, PDF)
 └── supabase/schema.sql → tabela, pasta de fotos e regras de segurança do Supabase
 ```
@@ -110,6 +112,18 @@ meus-treinos/
 3. Clique com o botão direito em `index.html` → **Open with Live Server**. O app abre no navegador e atualiza sozinho sempre que você salvar um arquivo.
 
 Para ver como fica no celular: no navegador, aperte **F12** e ative o modo de dispositivo móvel (ícone de celular).
+
+## Editar o treino pelo app
+
+Quando o professor atualizar o treino, não precisa mexer no código: na tela do treino, toque em **Editar treino** (ao lado do título).
+
+- **Categorias** (Mobilidade, Ativação, Treino principal…): mude o nome, suba/desça, remova ou adicione uma nova.
+- **Exercícios**: nome, número de séries, descanso em segundos (é o tempo do cronômetro), tempo, cadência, repetições de cada série, observações, "sem carga" e "conjugado".
+- **Vídeos**: cole o link do YouTube (`youtu.be/…`, `youtube.com/watch?v=…` ou `/shorts/…`). Na tela do treino ele abre na janelinha flutuante, como os outros.
+- **Salvar treino** grava a nova versão, que vai para a nuvem e para o backup. As cargas já anotadas continuam ligadas aos exercícios que ficaram.
+- **Voltar ao treino original** desfaz as edições daquele treino e volta ao que está em `js/treinos.js`.
+
+Para criar um treino (um "Dia") novo, ainda é pelo código (veja abaixo).
 
 ## Acrescentar ou trocar um treino
 
@@ -168,6 +182,9 @@ O cronômetro de descanso usa o **menor** tempo indicado no PDF (ex.: 90 s quand
 2. No projeto, abra **SQL Editor → New query**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**. Isso cria a tabela dos dados, a pasta **privada** de fotos e as regras que fazem cada conta ver só os próprios dados.
 3. Abra **Project Settings → API** (ou o botão **Connect**) e copie a **Project URL** e a chave **anon / publishable**. Cole as duas em `js/config.js`. Nunca use a chave *service_role / secret* no app.
 4. Em **Authentication → URL Configuration**, coloque em **Site URL** o endereço que a Vercel vai dar (passo 2), para o link de confirmação do e-mail abrir o app.
+5. **Limite de e-mails**: o servidor de e-mail padrão do Supabase só envia **2 e-mails por hora** no projeto inteiro. Passando disso, "Criar conta" mostra que o limite de envio foi atingido. Para resolver, escolha uma opção:
+   - mais simples: em **Authentication → Sign In / Providers → Email**, desligue **Confirm email**. A conta é criada e já entra direto, sem e-mail;
+   - ou configure um servidor de e-mail próprio em **Authentication → Emails → SMTP Settings** (ex.: Resend, Brevo) e depois aumente o limite em **Authentication → Rate Limits**.
 
 ### 2. Vercel: publicar o site
 

@@ -9,6 +9,9 @@ const KEY = 'meusTreinos.v1';
 // ---------- armazenamento no navegador ----------
 let store = { treino: CHAVES[0], porTreino: {} };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.porTreino) store = s; } catch (e) {}
+// treinos editados no app (js/editor.js) substituem os de js/treinos.js; o original fica guardado para restaurar
+const TREINOS_ORIGINAIS = JSON.parse(JSON.stringify(TREINOS));
+Object.entries(store.treinosEditados || {}).forEach(([k, t]) => { if (TREINOS[k] && t && t.blocos) TREINOS[k] = JSON.parse(JSON.stringify(t)); });
 if (!TREINOS[store.treino]) store.treino = CHAVES[0];
 // toda alteração salva no celular também vai para a nuvem, se a conta estiver conectada (js/nuvem.js)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} nuvemAlterado(); };
@@ -34,8 +37,8 @@ function contagem(k, sem) {
 const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
 function registrarDia(d) { d.datas ||= []; const h = hoje(); if (!d.datas.includes(h)) d.datas.push(h); }
 
-// Tela aberta: 'treino' (padrão), 'relatorio', 'medidas' (js/medidas.js) ou 'nuvem' (js/nuvem.js)
-if (!['relatorio', 'medidas', 'nuvem'].includes(store.view)) store.view = 'treino';
+// Tela aberta: 'treino' (padrão), 'relatorio', 'medidas' (js/medidas.js), 'nuvem' (js/nuvem.js), 'config' (js/configuracoes.js) ou 'editar' (js/editor.js)
+if (!['relatorio', 'medidas', 'nuvem', 'config', 'editar'].includes(store.view)) store.view = 'treino';
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -45,6 +48,12 @@ const ytIcon = '<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="tru
 const ytId = u => { const m = String(u).match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|[?&]v=)([\w-]{11})/); return m ? m[1] : null; };
 const treinoAtual = () => TREINOS[store.treino];
 const acharExercicio = id => { for (const b of treinoAtual().blocos) for (const e of b.exercicios) if (e.id === id) return e; };
+// Exercícios conjugados têm uma carga para cada exercício do combo.
+// Nomes curtos: e.partes, ou os rótulos dos vídeos, ou o nome dividido no "+".
+// Chaves da carga: o 1º exercício usa "id_série" (a mesma de antes, para não perder o que já foi anotado),
+// os seguintes usam "id_série_2", "id_série_3"…
+const partesConj = e => e.partes || ((e.videos || []).length > 1 ? e.videos.map(v => v[0]) : e.nome.split(' + '));
+const chaveKg = (k, j) => j ? k + '_' + (j + 1) : k;
 
 // ---------- render ----------
 function render() {
@@ -52,6 +61,8 @@ function render() {
   if (store.view === 'relatorio') { renderRelatorio(); return; }
   if (store.view === 'medidas') { renderMedidas(); return; }
   if (store.view === 'nuvem') { renderNuvem(); return; }
+  if (store.view === 'config') { renderConfig(); return; }
+  if (store.view === 'editar') { renderEditor(); return; }
   const T = treinoAtual(), est = estadoTreino(), sem = store.semana;
   const d = semanaDados(sem), anterior = est.semanas[sem - 1];
 
@@ -84,11 +95,19 @@ function render() {
         <div class="vids">${(e.videos || []).map(([l, u]) => { const id = ytId(u);
           return `<a class="vid" href="${u}" target="_blank" rel="noopener"${id ? ` data-yt="${id}" data-nome="${esc(e.nome + ' · ' + l)}"${/\/shorts\//.test(u) ? ' data-short' : ''}` : ''}>${ytIcon}${esc(l)}</a>`; }).join('')}</div>
         <div class="sets">${e.series.map((s, i) => {
-          const k = e.id + '_' + i, on = !!d.feito[k], ph = anterior && anterior.kg[k] ? anterior.kg[k] : '';
-          return `<div class="set${on ? ' on' : ''}">
+          const k = e.id + '_' + i, on = !!d.feito[k];
+          const campoKg = (kk, rotulo, nome) => {
+            const ph = anterior && anterior.kg && anterior.kg[kk] ? anterior.kg[kk] : '';
+            return `<label class="kg">${nome ? `<span class="kg-nome">${esc(nome)}</span>` : ''}<span class="kg-inp"><input id="kg-${kk}" inputmode="decimal" data-kg="${kk}" value="${esc(d.kg[kk] || '')}" placeholder="${esc(ph)}" aria-label="${esc(rotulo)}">kg</span></label>`;
+          };
+          const conj = e.conjugado && !e.semCarga;
+          const carga = e.semCarga ? '<span></span>'
+            : conj ? `<div class="kgs">${partesConj(e).map((p, j) => campoKg(chaveKg(k, j), `Carga ${p} série ${i + 1} em kg`, p)).join('')}</div>`
+            : campoKg(k, `Carga série ${i + 1} em kg`);
+          return `<div class="set${on ? ' on' : ''}${conj ? ' conj' : ''}">
             <button type="button" class="chk" data-k="${k}" data-ex="${e.id}" aria-pressed="${on}" aria-label="Série ${i + 1} feita">${on ? '✓' : i + 1}</button>
             <div class="target">${esc(s.t)}${s.s ? `<small>${esc(s.s)}</small>` : ''}</div>
-            ${e.semCarga ? '<span></span>' : `<label class="kg"><input id="kg-${k}" inputmode="decimal" data-kg="${k}" value="${esc(d.kg[k] || '')}" placeholder="${esc(ph)}" aria-label="Carga série ${i + 1} em kg">kg</label>`}
+            ${carga}
           </div>`;
         }).join('')}</div>
       </article>`;
@@ -174,8 +193,9 @@ function tabelasCarga(k, semanas, dadosSem) {
   let html = '';
   for (const b of TREINOS[k].blocos) for (const e of b.exercicios) {
     if (e.semCarga) continue;
-    const linhas = e.series.map((s, i) => {
-      const chave = e.id + '_' + i;
+    const partes = e.conjugado ? partesConj(e) : [null];
+    const linhas = e.series.flatMap((s, i) => partes.map((p, j) => {
+      const chave = chaveKg(e.id + '_' + i, j);
       const vals = semanas.map(n => num((dadosSem(k, n).kg || {})[chave]));
       const cheios = vals.filter(v => v !== null);
       let ant = null;
@@ -185,9 +205,9 @@ function tabelasCarga(k, semanas, dadosSem) {
         ant = v; return `<td class="${cls.trim()}">${fmtKg(v)}</td>`;
       }).join('');
       const delta = cheios.length > 1 ? cheios[cheios.length - 1] - cheios[0] : null;
-      return `<tr><th scope="row">Série ${i + 1}<small>${esc(s.t)}</small></th>${cells}
+      return `<tr><th scope="row">Série ${i + 1}${p ? ` · ${esc(p)}` : ''}<small>${esc(s.t)}</small></th>${cells}
         <td class="delta${delta > 0 ? ' up' : delta < 0 ? ' down' : ''}">${delta === null ? '–' : fmtDelta(delta)}</td></tr>`;
-    }).join('');
+    })).join('');
     html += `<article class="ex rel">
       <div class="row">${e.conjugado ? '<span class="tag">Conjugado</span>' : ''}<span class="eyebrow">${esc(b.nome)} · ${esc(e.volume || '')}</span></div>
       <h3>${esc(e.nome)}</h3>
@@ -357,10 +377,9 @@ $('tStop').onclick = () => { clearInterval(tick); TM.hidden = true; try { lock &
 
 iniciarMedidas();
 iniciarTelaNuvem();
-// backup (js/fotos.js): pelo menu
-$('menuBackup').addEventListener('click', () => { abrirMenu(false); exportarBackup().catch(() => alert('Não foi possível gerar o backup.')); });
-$('menuRestaurar').addEventListener('click', () => { abrirMenu(false); $('backupInput').click(); });
-$('backupInput').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importarBackup(f); });
+// backup (js/fotos.js): menu ☰ → Configurações → Backup (js/configuracoes.js)
+iniciarConfig();
+iniciarEditor();
 // sem conta conectada neste aparelho, abre na tela de entrada (js/nuvem.js)
 bloquear(nuvemConfigurada() && !sessaoLocal());
 render();

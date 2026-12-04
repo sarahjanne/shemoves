@@ -174,13 +174,13 @@ async function primeiraVez(forcar) {
 }
 // apaga deste aparelho tudo o que é da conta (usado ao sair)
 async function apagarDadosLocais() {
-  [KEY, NUVEM_TS, NUVEM_SYNC, NUVEM_FILA].forEach(k => localStorage.removeItem(k));
+  [KEY, NUVEM_TS, NUVEM_SYNC, NUVEM_FILA, BACKUP_TS].forEach(k => localStorage.removeItem(k));
   try { await fotosOp('readwrite', s => s.clear()); } catch (e) {}
 }
 // tem algum registro de verdade? (séries, cargas ou medidas; só navegar entre telas não conta)
 function temDados(d) {
   if (!d) return false;
-  if ((d.medidas || []).length) return true;
+  if ((d.medidas || []).length || Object.keys(d.treinosEditados || {}).length) return true;
   return Object.values(d.porTreino || {}).some(t => Object.values(t.semanas || {}).some(s =>
     Object.keys(s.feito || {}).length || Object.keys(s.kg || {}).length));
 }
@@ -227,6 +227,8 @@ function renderNuvem() {
 }
 
 const ERROS_LOGIN = [
+  // o servidor de e-mail padrão do Supabase só envia 2 e-mails por hora (no projeto todo): ver README
+  [/email rate limit|over_email_send_rate_limit/i, 'O limite de envio de e-mails de confirmação foi atingido. Tente de novo em cerca de 1 hora.'],
   [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
   [/email not confirmed/i, 'Confirme seu e-mail: abra o link que enviamos e depois entre aqui.'],
   [/already registered|already exists/i, 'Já existe uma conta com esse e-mail. Use "Entrar".'],
@@ -235,7 +237,14 @@ const ERROS_LOGIN = [
   [/rate limit|too many/i, 'Muitas tentativas. Espere alguns minutos e tente de novo.'],
   [/fetch|network/i, 'Sem conexão com a internet.'],
 ];
-const msgErro = e => (ERROS_LOGIN.find(([r]) => r.test(e && e.message)) || [0, 'Não foi possível entrar agora. Tente de novo.'])[1];
+const msgErro = e => { const t = e ? `${e.code || ''} ${e.message || ''}` : '';
+  return (ERROS_LOGIN.find(([r]) => r.test(t)) || [0, 'Não foi possível entrar agora. Tente de novo.'])[1]; };
+// enquanto um pedido está em andamento, os botões ficam travados (clique duplo gastava outra tentativa/e-mail)
+let loginOcupado = false;
+function ocupar(sim) {
+  loginOcupado = sim;
+  document.querySelectorAll('#loginForm button').forEach(b => { b.disabled = sim; });
+}
 
 function iniciarTelaNuvem() {
   const box = $('nuvem'), login = $('login');
@@ -249,21 +258,30 @@ function iniciarTelaNuvem() {
   login.addEventListener('submit', async ev => {
     if (ev.target.id !== 'loginForm') return;
     ev.preventDefault();
+    if (loginOcupado) return;
     if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
     const c = credenciais(); if (!c) return;
-    aviso('Entrando…');
-    const { error } = await sb.auth.signInWithPassword(c);
+    aviso('Entrando…'); ocupar(true);
+    let error;
+    try { ({ error } = await sb.auth.signInWithPassword(c)); } catch (e) { error = e; } finally { ocupar(false); }
     if (error) { aviso(msgErro(error)); return; }
     aviso(''); $('loginSenha').value = '';
     // onAuthStateChange mostra o app e dispara a sincronização
   });
   login.addEventListener('click', async ev => {
     if (ev.target.closest('#loginCriar')) {
+      if (loginOcupado) return;
       if (!sb) { aviso('Conectando à nuvem… tente de novo em instantes.'); return; }
       const c = credenciais(); if (!c) return;
-      aviso('Criando conta…');
-      const { data, error } = await sb.auth.signUp({ ...c, options: { emailRedirectTo: location.origin + location.pathname } });
+      aviso('Criando conta…'); ocupar(true);
+      let data, error;
+      try { ({ data, error } = await sb.auth.signUp({ ...c, options: { emailRedirectTo: location.origin + location.pathname } })); }
+      catch (e) { error = e; } finally { ocupar(false); }
       if (error) { aviso(msgErro(error)); return; }
+      // e-mail já cadastrado e confirmado: o Supabase não dá erro, mas devolve a conta sem "identities"
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) {
+        aviso('Já existe uma conta com esse e-mail. Use "Entrar".'); return;
+      }
       aviso(data.session ? '' : 'Conta criada! Enviamos um e-mail de confirmação: abra o link e depois entre aqui.');
     }
   });

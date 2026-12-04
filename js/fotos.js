@@ -78,6 +78,7 @@ function pedirArmazenamentoFixo() { try { navigator.storage && navigator.storage
 const blobParaTexto = b => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(r.error); r.readAsDataURL(b); });
 const textoParaBlob = async t => (await fetch(t)).blob();
 
+// devolve true quando o arquivo foi salvo/compartilhado (false se a pessoa cancelou)
 async function exportarBackup() {
   const fotos = {};
   await fotosOp('readonly', s => {
@@ -92,13 +93,14 @@ async function exportarBackup() {
   const arquivo = new File([JSON.stringify(dados)], nome, { type: 'application/json' });
   // No celular, abre o "Compartilhar" (salvar no Drive, Arquivos, WhatsApp…); senão, baixa o arquivo
   if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-    try { await navigator.share({ files: [arquivo], title: nome }); return; }
-    catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [arquivo], title: nome }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(arquivo); a.download = nome;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  return true;
 }
 
 async function importarBackup(arquivo) {
