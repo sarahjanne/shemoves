@@ -99,8 +99,8 @@ meus-treinos/
 ├── js/fotos.js       → fotos de progresso (guardadas no navegador) e backup
 ├── js/medidas.js     → a tela de medidas do corpo (formulário, comparação, gráfico)
 ├── js/nuvem.js       → conta e sincronização com a nuvem (Supabase)
-├── js/configuracoes.js → tela Configurações (aba Backup)
-├── js/editor.js      → editor de treino (botão "Editar treino")
+├── js/configuracoes.js → tela Configurações (abas Treinos e Backup)
+├── js/editor.js      → lista dos dias e editor de treino (Configurações → Treinos)
 ├── js/app.js         → a lógica (séries, cargas, cronômetro, menu, relatório, PDF)
 └── supabase/schema.sql → tabela, pasta de fotos e regras de segurança do Supabase
 ```
@@ -113,17 +113,25 @@ meus-treinos/
 
 Para ver como fica no celular: no navegador, aperte **F12** e ative o modo de dispositivo móvel (ícone de celular).
 
-## Editar o treino pelo app
+## Editar os treinos pelo app
 
-Quando o professor atualizar o treino, não precisa mexer no código: na tela do treino, toque em **Editar treino** (ao lado do título).
+Quando o professor atualizar o treino, não precisa mexer no código: menu ☰ → **Configurações** → aba **Treinos**. (Fica fora da tela do treino de propósito, para não tocar sem querer na academia.)
 
+**Lista dos dias**: cada treino é um "Dia" na barra do topo, na ordem da lista.
+- **Editar** abre o editor do dia.
+- 👁 **desativa/ativa** o dia: desativado, ele some da barra do topo e do relatório, mas continua na lista com as cargas guardadas. Bom para pausar um treino sem apagar. Sempre fica pelo menos um dia ativo.
+- ↑ ↓ mudam a ordem dos dias.
+- **Duplicar** cria um dia novo a partir de outro (bom quando o treino novo é parecido com um antigo).
+- 🗑 remove o dia. As cargas já anotadas ficam guardadas. Dias que vieram de `js/treinos.js` podem ser trazidos de volta pelo link no fim da lista.
+- **+ Novo dia de treino** cria um dia em branco.
+
+**Editor do dia**:
+- **Título** (ex.: "Treino C2"), **Subtítulo** (ex.: "Glúteos"), **Nome na aba do dia** (ex.: "C2"), linha de cima e orientações gerais.
 - **Categorias** (Mobilidade, Ativação, Treino principal…): mude o nome, suba/desça, remova ou adicione uma nova.
 - **Exercícios**: nome, número de séries, descanso em segundos (é o tempo do cronômetro), tempo, cadência, repetições de cada série, observações, "sem carga" e "conjugado".
 - **Vídeos**: cole o link do YouTube (`youtu.be/…`, `youtube.com/watch?v=…` ou `/shorts/…`). Na tela do treino ele abre na janelinha flutuante, como os outros.
 - **Salvar treino** grava a nova versão, que vai para a nuvem e para o backup. As cargas já anotadas continuam ligadas aos exercícios que ficaram.
-- **Voltar ao treino original** desfaz as edições daquele treino e volta ao que está em `js/treinos.js`.
-
-Para criar um treino (um "Dia") novo, ainda é pelo código (veja abaixo).
+- **Voltar ao treino original** (só nos dias que vieram de `js/treinos.js`) desfaz as edições daquele dia.
 
 ## Acrescentar ou trocar um treino
 

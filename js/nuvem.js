@@ -180,7 +180,7 @@ async function apagarDadosLocais() {
 // tem algum registro de verdade? (séries, cargas ou medidas; só navegar entre telas não conta)
 function temDados(d) {
   if (!d) return false;
-  if ((d.medidas || []).length || Object.keys(d.treinosEditados || {}).length) return true;
+  if ((d.medidas || []).length || Object.keys(d.treinosEditados || {}).length || (d.treinosRemovidos || []).length || (d.treinosOcultos || []).length) return true;
   return Object.values(d.porTreino || {}).some(t => Object.values(t.semanas || {}).some(s =>
     Object.keys(s.feito || {}).length || Object.keys(s.kg || {}).length));
 }

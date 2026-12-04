@@ -37,7 +37,7 @@
         <div class="view-name" data-only="medidas">Medidas</div>
         <div class="view-name" data-only="nuvem">Conta</div>
         <div class="view-name" data-only="config">Configurações</div>
-        <div class="view-name" data-only="editar">Editar treino</div>
+        <div class="view-name" data-only="editar">Configurações</div>
       </div>
       <nav class="days" id="days" aria-label="Treino do dia" data-only="treino"></nav>
       <div class="prog" data-only="treino"><div class="bar"><i id="barFill"></i></div><span id="progTxt">0/0 séries</span></div>
@@ -51,15 +51,9 @@
     <!-- versão para o PDF (os 4 treinos): só aparece na impressão -->
     <div id="pdf" class="print-only"></div>
 
-    <div class="intro intro-treino" data-only="treino">
-      <div>
-        <div class="eyebrow" id="eyebrow"></div>
-        <h1 id="titulo"></h1>
-      </div>
-      <button type="button" class="ed-btn" id="editarBtn">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        Editar treino
-      </button>
+    <div class="intro" data-only="treino">
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1 id="titulo"></h1>
     </div>
 
     <details class="guide" data-only="treino">
@@ -98,7 +92,7 @@
     <button type="button" data-view="medidas">Medidas do corpo <small>avaliação mensal, peso, fotos e comparação</small></button>
     <div class="menu-sep" role="separator"></div>
     <button type="button" data-view="nuvem" id="menuNuvem" data-st="off">Conta e nuvem <small id="menuNuvemTxt">Só neste celular</small></button>
-    <button type="button" data-view="config">Configurações <small>backup e restauração dos dados</small></button>
+    <button type="button" data-view="config">Configurações <small>editar treinos, backup e restauração</small></button>
     <!-- sem "accept": no Android, o arquivo salvo pelo Drive muitas vezes não é reconhecido como .json e ficaria apagado no seletor.
          O app confere o conteúdo depois de escolhido. -->
     <input type="file" id="backupInput" hidden>

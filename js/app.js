@@ -3,21 +3,45 @@
    Os dados vêm de TREINOS, definido em js/treinos.js
    ========================================================= */
 
-const CHAVES = Object.keys(TREINOS);
 const KEY = 'meusTreinos.v1';
 
 // ---------- armazenamento no navegador ----------
-let store = { treino: CHAVES[0], porTreino: {} };
+let store = { porTreino: {} };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.porTreino) store = s; } catch (e) {}
-// treinos editados no app (js/editor.js) substituem os de js/treinos.js; o original fica guardado para restaurar
+
+// ---------- lista de treinos (os "Dias") ----------
+// Base: js/treinos.js. Por cima, o que foi feito em Configurações → Treinos (js/editor.js):
+//   store.treinosEditados  { chave: treino }  treinos editados e dias novos criados no app
+//   store.treinosRemovidos [chaves]           dias de js/treinos.js que foram removidos
+//   store.ordemTreinos     [chaves]           ordem dos dias
+//   store.treinosOcultos   [chaves]           dias desativados (👁): saem da barra e do relatório, mas continuam guardados
+// O original de js/treinos.js fica guardado em TREINOS_ORIGINAIS para "Voltar ao treino original".
 const TREINOS_ORIGINAIS = JSON.parse(JSON.stringify(TREINOS));
-Object.entries(store.treinosEditados || {}).forEach(([k, t]) => { if (TREINOS[k] && t && t.blocos) TREINOS[k] = JSON.parse(JSON.stringify(t)); });
-if (!TREINOS[store.treino]) store.treino = CHAVES[0];
+const CHAVES = [];       // dias ativos, na ordem (Dia 1, Dia 2…): barra do topo e relatório
+const TODAS_CHAVES = []; // ativos + desativados (lista de Configurações → Treinos)
+const estaOculto = k => (store.treinosOcultos || []).includes(k);
+function montarTreinos() {
+  const ed = store.treinosEditados || {}, rem = store.treinosRemovidos || [];
+  Object.keys(TREINOS).forEach(k => { delete TREINOS[k]; });
+  CHAVES.length = 0; TODAS_CHAVES.length = 0;
+  [...new Set([...(store.ordemTreinos || []), ...Object.keys(TREINOS_ORIGINAIS), ...Object.keys(ed)])].forEach(k => {
+    const t = ed[k] && ed[k].blocos ? ed[k] : TREINOS_ORIGINAIS[k];
+    if (!t || rem.includes(k)) return;
+    TREINOS[k] = JSON.parse(JSON.stringify(t)); TODAS_CHAVES.push(k);
+    if (!estaOculto(k)) CHAVES.push(k);
+  });
+  if (!CHAVES.length && TODAS_CHAVES.length) { store.treinosOcultos = []; CHAVES.push(...TODAS_CHAVES); } // nunca fica sem nenhum dia
+  if (!CHAVES.includes(store.treino)) store.treino = CHAVES[0];
+  if (!CHAVES.includes(store.relTreino)) store.relTreino = store.treino;
+}
+montarTreinos();
+// nome curto do dia (aba do topo, relatório): o "Nome na aba" do editor, ou a chave
+const siglaDe = k => (TREINOS[k] && TREINOS[k].sigla) || k;
 // toda alteração salva no celular também vai para a nuvem, se a conta estiver conectada (js/nuvem.js)
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} nuvemAlterado(); };
 
 // A semana é uma só para o app inteiro: os 4 treinos da semana ficam juntos.
-const TOTAL_SEMANAS = Math.max(...CHAVES.map(k => TREINOS[k].semanas || 6));
+const TOTAL_SEMANAS = Math.max(6, ...TODAS_CHAVES.map(k => TREINOS[k].semanas || 6));
 if (!store.semana) store.semana = (store.porTreino[store.treino] || {}).semana || 1; // vem da versão antiga
 store.semana = Math.min(Math.max(1, store.semana), TOTAL_SEMANAS);
 
@@ -124,7 +148,7 @@ function desenharDias() {
     const c = contagem(k, store.semana), on = k === store.treino, feito = c.tot && c.ok === c.tot;
     const status = feito ? '✓ feito' : c.ok ? `${c.ok}/${c.tot}` : (TREINOS[k].subtitulo || '');
     return `<button type="button" data-t="${k}" aria-pressed="${on}" class="${feito ? 'full' : c.ok ? 'part' : ''}">
-      <small>Dia ${i + 1}</small><b>${esc(k)}</b><span>${esc(status)}</span></button>`;
+      <small>Dia ${i + 1}</small><b>${esc(siglaDe(k))}</b><span>${esc(status)}</span></button>`;
   }).join('');
 }
 
@@ -147,7 +171,7 @@ function fmtData(iso) { const [a, m, d] = iso.split('-').map(Number); return `${
 // paraPdf = true: versão para exportar (todos os treinos, sem botões)
 function renderRelatorio(paraPdf) {
   document.title = paraPdf ? 'SHEMOVES - Relatorio de cargas - ' + hoje() : 'SHEMOVES · Relatório'; // no PDF, vira o nome do arquivo
-  if (!TREINOS[store.relTreino]) store.relTreino = store.treino;
+  if (!CHAVES.includes(store.relTreino)) store.relTreino = store.treino;
   const k = store.relTreino, T = TREINOS[k], semanas = Array.from({ length: TOTAL_SEMANAS }, (_, i) => i + 1);
   const dadosSem = (kk, n) => estadoDe(kk).semanas[n] || {};
 
@@ -161,11 +185,11 @@ function renderRelatorio(paraPdf) {
   }));
   const datas = Object.keys(dias).sort().reverse();
   const completos = CHAVES.reduce((a, kk) => a + semanas.filter(n => { const c = contagem(kk, n); return c.tot && c.ok === c.tot; }).length, 0);
-  const linhaDia = r => `<span class="pill${r.ok === r.tot ? ' full' : ''}"><b>${esc(r.k)}</b> Sem ${r.n} · ${r.ok}/${r.tot}</span>`;
+  const linhaDia = r => `<span class="pill${r.ok === r.tot ? ' full' : ''}"><b>${esc(siglaDe(r.k))}</b> Sem ${r.n} · ${r.ok}/${r.tot}</span>`;
 
   let html = paraPdf
     ? `<div class="print-head"><div class="brand">SHE<b>MOVES</b></div><h1>Relatório de cargas</h1>
-        <p>Gerado em ${fmtData(hoje())}/${hoje().slice(0, 4)} · Ciclo de ${TOTAL_SEMANAS} semanas · Treinos ${CHAVES.join(', ')}</p></div>`
+        <p>Gerado em ${fmtData(hoje())}/${hoje().slice(0, 4)} · Ciclo de ${TOTAL_SEMANAS} semanas · Treinos ${CHAVES.map(siglaDe).join(', ')}</p></div>`
     : '';
   html += `<section class="block"><h2>Dias treinados</h2>
     <div class="stats">
@@ -182,7 +206,7 @@ function renderRelatorio(paraPdf) {
   else html += `<div class="rel-actions"><button type="button" id="pdfBtn">Exportar relatório em PDF</button></div>
     <section class="block"><h2>Progressão de carga</h2>
     <nav class="seg" aria-label="Treino do relatório">${CHAVES.map(kk =>
-      `<button type="button" data-rel="${kk}" aria-pressed="${kk === k}"><b>${esc(kk)}</b><small>${esc(TREINOS[kk].subtitulo || '')}</small></button>`).join('')}</nav>
+      `<button type="button" data-rel="${kk}" aria-pressed="${kk === k}"><b>${esc(siglaDe(kk))}</b><small>${esc(TREINOS[kk].subtitulo || '')}</small></button>`).join('')}</nav>
     ${tabelasCarga(k, semanas, dadosSem)}</section>`;
   html += `<p class="legend"><span class="up">verde</span>: subiu em relação à semana anterior · <span class="down">rosa</span>: desceu · Variação = última carga anotada − primeira.</p>`;
   $(paraPdf ? 'pdf' : 'relatorio').innerHTML = html;
@@ -292,7 +316,7 @@ document.addEventListener('change', ev => {
 const resetBox = $('resetBox');
 resetBox.addEventListener('click', ev => {
   const t = ev.target, sem = store.semana;
-  if (t.id === 'resetBtn') resetBox.innerHTML = `<span>Apagar séries e cargas do ${esc(store.treino)} na semana ${sem}?</span><button type="button" class="danger" id="resetYes">Apagar</button><button type="button" id="resetNo">Cancelar</button>`;
+  if (t.id === 'resetBtn') resetBox.innerHTML = `<span>Apagar séries e cargas do ${esc(siglaDe(store.treino))} na semana ${sem}?</span><button type="button" class="danger" id="resetYes">Apagar</button><button type="button" id="resetNo">Cancelar</button>`;
   else if (t.id === 'resetYes') { estadoTreino().semanas[sem] = { feito: {}, kg: {} }; save(); render(); restaurarReset(); }
   else if (t.id === 'resetNo') restaurarReset();
 });

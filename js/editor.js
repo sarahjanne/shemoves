@@ -1,29 +1,117 @@
 /* =========================================================
-   EDITOR DE TREINO (botão "Editar treino" na tela do treino)
-   Muda o treino do dia direto no app, sem mexer no código:
-   categorias (Mobilidade, Ativação…), exercícios, séries, tempo,
-   descanso, observações e vídeos do YouTube.
-   O treino editado fica em store.treinosEditados[chave]: vai para a
-   nuvem e para o backup junto com o resto. O original de js/treinos.js
-   continua guardado e pode ser restaurado a qualquer momento.
+   TREINOS: EDITAR, CRIAR E REMOVER DIAS
+   Menu ☰ → Configurações → aba "Treinos".
+   - Lista dos dias: editar, desativar/ativar (olho), duplicar, mudar a ordem, remover e criar um dia novo
+   - Editor de um dia: título, subtítulo, nome na aba, orientações, categorias
+     (Mobilidade, Ativação…), exercícios, séries, tempo, descanso e vídeos do YouTube
+   Tudo fica em store (treinosEditados, treinosRemovidos, ordemTreinos; ver montarTreinos
+   em js/app.js): vai para a nuvem e para o backup junto com o resto.
+   O original de js/treinos.js continua guardado e pode ser restaurado.
    As cargas anotadas ficam ligadas ao id do exercício, que não muda ao editar.
    ========================================================= */
 
 const CATEGORIAS = ['Mobilidade', 'Aquecimento', 'Ativação', 'Treino principal', 'Abdome', 'Cardio', 'Alongamento'];
 const clonar = o => JSON.parse(JSON.stringify(o));
-const novoId = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const novoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const fmtSeg = s => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
+const novoExercicio = () => ({ id: novoId('e'), nome: '', descanso: 60, series: repetir(3, '10–12 repetições'), videos: [['', '']] });
 
-let rasc = null, rascK = null, rascMudou = false; // rascunho em edição (só é gravado ao salvar)
+// rascunho em edição: só é gravado ao tocar em "Salvar treino"
+let rasc = null, rascK = null, rascNovo = false, rascMudou = false;
 
 const icCima = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const icBaixo = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const icLixo = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icCopiar = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H3.5A1.5 1.5 0 0 0 2 3v5.5A1.5 1.5 0 0 0 3.5 10H4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const icOlho = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const icOlhoFechado = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5C4 7.5 6 8.5 8 8.5s4-1 5.5-3M4.5 7.6 3.3 9.4M8 8.5v2.1M11.5 7.6l1.2 1.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const icLapis = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5l3 3L6 13H3v-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
-function abrirEditor(k) {
-  if (!rasc || rascK !== k) { rascK = k; rasc = clonar(TREINOS[k]); rascMudou = false; }
-  store.editTreino = k; store.view = 'editar'; save(); render(); window.scrollTo(0, 0);
+// ================= aba "Treinos" (lista dos dias) =================
+function abaTreinos() {
+  const rem = (store.treinosRemovidos || []).filter(k => TREINOS_ORIGINAIS[k]);
+  return `<p class="cfg-txt">Quando o professor atualizar o treino, faça as mudanças por aqui. Cada treino é um "Dia" na barra do topo, nesta ordem.</p>
+    <ol class="dias-lista">${TODAS_CHAVES.map((k, i) => {
+      const T = TREINOS[k], nEx = T.blocos.reduce((a, b) => a + b.exercicios.length, 0);
+      const editado = !!(store.treinosEditados || {})[k] && !!TREINOS_ORIGINAIS[k];
+      const oculto = estaOculto(k), nome = esc(T.titulo || siglaDe(k));
+      const ultimoAtivo = !oculto && CHAVES.length === 1; // sempre fica pelo menos um dia ativo
+      return `<li class="dia-item${oculto ? ' oculto' : ''}" data-dia="${esc(k)}">
+        <span class="dia-n">${oculto ? icOlhoFechado : `<small>Dia</small>${CHAVES.indexOf(k) + 1}`}</span>
+        <div class="dia-tx">
+          <b>${nome}${T.subtitulo ? ` <span>${esc(T.subtitulo)}</span>` : ''}</b>
+          <small>${oculto ? '<em class="dia-off">Desativado</em> · ' : ''}Aba: ${esc(siglaDe(k))} · ${T.blocos.length} ${T.blocos.length === 1 ? 'categoria' : 'categorias'} · ${nEx} ${nEx === 1 ? 'exercício' : 'exercícios'}${editado ? ' · editado no app' : ''}</small>
+        </div>
+        <div class="dia-acoes">
+          <button type="button" class="dia-editar" data-dia-acao="editar">${icLapis} Editar</button>
+          <div class="ed-mover">
+            <button type="button" data-dia-acao="olho" class="dia-olho" aria-pressed="${!oculto}"
+              aria-label="${oculto ? 'Ativar' : 'Desativar'} ${nome}" title="${oculto ? 'Ativar: volta para a barra do topo' : 'Desativar: some da barra do topo, sem apagar'}"${ultimoAtivo ? ' disabled' : ''}>${oculto ? icOlhoFechado : icOlho}</button>
+            <button type="button" data-dia-acao="cima" aria-label="Subir ${nome}"${i === 0 ? ' disabled' : ''}>${icCima}</button>
+            <button type="button" data-dia-acao="baixo" aria-label="Descer ${nome}"${i === TODAS_CHAVES.length - 1 ? ' disabled' : ''}>${icBaixo}</button>
+            <button type="button" data-dia-acao="duplicar" aria-label="Duplicar ${nome}" title="Duplicar">${icCopiar}</button>
+            <button type="button" data-dia-acao="remover" class="ed-apagar" aria-label="Remover ${nome}" title="Remover"${ultimoAtivo ? ' disabled' : ''}>${icLixo}</button>
+          </div>
+        </div>
+      </li>`;
+    }).join('')}</ol>
+    <p class="cfg-legenda">${icOlho} ativo · ${icOlhoFechado} desativado: some da barra do topo e do relatório, mas fica guardado aqui com as cargas.</p>
+    <button type="button" class="ed-add ed-add-bloco" data-dia-acao="novo">+ Novo dia de treino</button>
+    ${rem.length ? `<button type="button" class="ed-restaurar" data-dia-acao="voltarRemovidos">Trazer de volta os dias removidos (${rem.map(k => esc(TREINOS_ORIGINAIS[k].sigla || k)).join(', ')})</button>` : ''}`;
 }
+
+function gravarLista() { montarTreinos(); save(); renderConfig(); }
+
+function acaoDia(acao, k) {
+  const i = TODAS_CHAVES.indexOf(k), ordem = TODAS_CHAVES.slice();
+  switch (acao) {
+    case 'editar': abrirEditor(k); return;
+    case 'olho': {
+      const oc = store.treinosOcultos ||= [];
+      if (estaOculto(k)) oc.splice(oc.indexOf(k), 1);
+      else { if (CHAVES.length === 1) return; oc.push(k); }
+      gravarLista(); return;
+    }
+    case 'cima': case 'baixo': {
+      const j = acao === 'cima' ? i - 1 : i + 1;
+      [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
+      store.ordemTreinos = ordem; gravarLista(); return;
+    }
+    case 'duplicar': {
+      const t = clonar(TREINOS[k]);
+      t.titulo = (t.titulo || siglaDe(k)) + ' (cópia)'; t.sigla = '';
+      abrirNovo(t); return;
+    }
+    case 'novo':
+      abrirNovo({ titulo: '', subtitulo: '', sigla: '', eyebrow: (TREINOS[CHAVES[0]] || {}).eyebrow || '', semanas: TOTAL_SEMANAS,
+        orientacoes: [], blocos: [{ nome: 'Treino principal', exercicios: [novoExercicio()] }] });
+      return;
+    case 'remover': {
+      if (!estaOculto(k) && CHAVES.length === 1) return;
+      const T = TREINOS[k];
+      if (!confirm(`Remover o treino "${T.titulo || siglaDe(k)}"?\n\nSe for só uma pausa, use o olho para desativar: assim ele continua guardado.\nAo remover, as cargas já anotadas ficam guardadas, mas o treino sai desta lista.`)) return;
+      if (TREINOS_ORIGINAIS[k]) (store.treinosRemovidos ||= []).push(k);
+      if (store.treinosEditados) delete store.treinosEditados[k];
+      if (store.treinosOcultos) store.treinosOcultos = store.treinosOcultos.filter(x => x !== k);
+      store.ordemTreinos = ordem.filter(x => x !== k); gravarLista(); return;
+    }
+    case 'voltarRemovidos':
+      store.treinosRemovidos = []; gravarLista(); return;
+  }
+}
+
+// ================= editor de um dia =================
+function abrirEditor(k) {
+  if (!rasc || rascK !== k) { rascK = k; rasc = clonar(TREINOS[k]); rasc.sigla = siglaDe(k); rascNovo = false; rascMudou = false; }
+  irParaEditor();
+}
+function abrirNovo(t) {
+  rascK = novoId('d'); rasc = t; rascNovo = true; rascMudou = true;
+  irParaEditor();
+}
+function irParaEditor() { store.editTreino = rascK; store.view = 'editar'; save(); render(); window.scrollTo(0, 0); }
+// volta para Configurações → Treinos
+function fecharEditor() { rasc = null; rascNovo = false; store.view = 'config'; store.cfgAba = 'treinos'; save(); render(); window.scrollTo(0, 0); }
 
 const botaoMover = (acao, tot, i, nome) => `<div class="ed-mover">
   <button type="button" data-acao="${acao}Cima" aria-label="Subir ${nome}"${i === 0 ? ' disabled' : ''}>${icCima}</button>
@@ -31,16 +119,25 @@ const botaoMover = (acao, tot, i, nome) => `<div class="ed-mover">
   <button type="button" data-acao="${acao}Apagar" class="ed-apagar" aria-label="Remover ${nome}">${icLixo}</button></div>`;
 
 function renderEditor() {
-  if (!TREINOS[store.editTreino]) store.editTreino = store.treino;
-  if (!rasc || rascK !== store.editTreino) { rascK = store.editTreino; rasc = clonar(TREINOS[rascK]); rascMudou = false; }
-  document.title = 'SHEMOVES · Editar ' + rasc.titulo;
-  const editado = !!(store.treinosEditados || {})[rascK];
+  if (!rasc || rascK !== store.editTreino) {
+    // recarregou a página no meio da edição: retoma o treino salvo, ou volta para a lista se era um dia novo
+    if (!TREINOS[store.editTreino]) { fecharEditor(); return; }
+    rascK = store.editTreino; rasc = clonar(TREINOS[rascK]); rasc.sigla = siglaDe(rascK); rascNovo = false; rascMudou = false;
+  }
+  document.title = 'SHEMOVES · Editar treino';
+  const editado = !rascNovo && !!(store.treinosEditados || {})[rascK] && !!TREINOS_ORIGINAIS[rascK];
+  const dia = rascNovo ? 'Novo dia de treino' : estaOculto(rascK) ? 'Treino desativado' : `Dia ${CHAVES.indexOf(rascK) + 1}`;
 
-  let h = `<div class="intro"><div class="eyebrow">Editando o treino ${esc(rascK)}${editado ? ' · já editado' : ''}</div>
-      <h1>${esc(rasc.titulo)} <span>${esc(rasc.subtitulo || '')}</span></h1></div>
+  let h = `<button type="button" class="ed-voltar" data-acao="cancelar">${icCima.replace('M4 10l4-4 4 4', 'M10 4 6 8l4 4')} Treinos</button>
+    <div class="intro"><div class="eyebrow">${dia}${editado ? ' · editado no app' : ''}</div>
+      <h1>${esc(rasc.titulo || 'Treino novo')} <span>${esc(rasc.subtitulo || '')}</span></h1></div>
     <section class="block"><h2>Informações</h2><div class="ex ed">
-      <label class="campo"><span>Nome do treino</span><input data-f="subtitulo" value="${esc(rasc.subtitulo || '')}" placeholder="ex.: Glúteos e Posterior"></label>
-      <label class="campo"><span>Linha de cima</span><input data-f="eyebrow" value="${esc(rasc.eyebrow || '')}" placeholder="ex.: Hipertrofia · Ciclo de 6 semanas"></label>
+      <div class="ed-grid">
+        <label class="campo"><span>Título</span><input data-f="titulo" value="${esc(rasc.titulo || '')}" placeholder="ex.: Treino C2"></label>
+        <label class="campo"><span>Nome na aba do dia</span><input data-f="sigla" value="${esc(rasc.sigla || '')}" maxlength="8" placeholder="ex.: C2"></label>
+      </div>
+      <label class="campo"><span>Subtítulo</span><input data-f="subtitulo" value="${esc(rasc.subtitulo || '')}" placeholder="ex.: Glúteos"></label>
+      <label class="campo"><span>Linha de cima (opcional)</span><input data-f="eyebrow" value="${esc(rasc.eyebrow || '')}" placeholder="ex.: Hipertrofia · Ciclo de 6 semanas"></label>
       <label class="campo"><span>Orientações gerais (uma por linha)</span><textarea data-f="orientacoes" rows="4">${esc((rasc.orientacoes || []).join('\n'))}</textarea></label>
     </div></section>`;
 
@@ -58,10 +155,10 @@ function renderEditor() {
 
   h += `<button type="button" class="ed-add ed-add-bloco" data-acao="addBloco">+ Adicionar categoria</button>
     <datalist id="edCategorias">${CATEGORIAS.map(c => `<option value="${c}">`).join('')}</datalist>
-    ${editado ? `<button type="button" class="ed-restaurar" data-acao="restaurar">Voltar ao treino original (desfaz todas as edições deste treino)</button>` : ''}
+    ${editado ? `<button type="button" class="ed-restaurar" data-acao="restaurar">Voltar ao treino original (desfaz todas as edições deste dia)</button>` : ''}
     <div class="ed-barra"><div class="in">
       <button type="button" class="btn-sec" data-acao="cancelar">Cancelar</button>
-      <button type="button" class="btn-pri" data-acao="salvar">Salvar treino</button>
+      <button type="button" class="btn-pri" data-acao="salvar">${rascNovo ? 'Criar dia de treino' : 'Salvar treino'}</button>
     </div></div>`;
   $('editor').innerHTML = h;
 }
@@ -111,7 +208,7 @@ function alvoEditor(el) {
 }
 
 function editarCampo(el) {
-  const f = el.dataset.f; if (!f || f === 'nseries') return;
+  const f = el.dataset.f; if (!f || f === 'nseries' || !rasc) return;
   const a = alvoEditor(el), v = el.type === 'checkbox' ? el.checked : el.value;
   if (a.s) a.s[f] = v;
   else if (a.vi !== null) {
@@ -136,7 +233,7 @@ function acaoEditor(acao, el) {
   let focar = null;
   switch (acao) {
     case 'addEx':
-      lista.push({ id: novoId(), nome: '', descanso: 60, series: repetir(3, '10–12 repetições'), videos: [['', '']] });
+      lista.push(novoExercicio());
       focar = `[data-b="${bi}"] [data-e="${lista.length - 1}"] .ed-nome`; break;
     case 'exCima': trocar(lista, ei, ei - 1); break;
     case 'exBaixo': trocar(lista, ei, ei + 1); break;
@@ -156,11 +253,11 @@ function acaoEditor(acao, el) {
       focar = `[data-b="${bi}"] [data-e="${ei}"] [data-v="${a.e.videos.length - 1}"] [data-f="link"]`; break;
     case 'delVideo': a.e.videos.splice(a.vi, 1); break;
     case 'cancelar':
-      if (rascMudou && !confirm('Descartar as alterações deste treino?')) return;
+      if (rascMudou && !confirm(rascNovo ? 'Descartar este dia novo?' : 'Descartar as alterações deste treino?')) return;
       fecharEditor(); return;
     case 'restaurar':
-      if (!confirm(`Voltar o ${rascK} para o treino original? Todas as edições dele serão desfeitas (as cargas anotadas continuam).`)) return;
-      delete store.treinosEditados[rascK]; TREINOS[rascK] = clonar(TREINOS_ORIGINAIS[rascK]);
+      if (!confirm('Voltar este dia para o treino original? Todas as edições dele serão desfeitas (as cargas anotadas continuam).')) return;
+      delete store.treinosEditados[rascK]; montarTreinos();
       fecharEditor(); return;
     case 'salvar': salvarEditor(); return;
     default: return;
@@ -168,22 +265,25 @@ function acaoEditor(acao, el) {
   rascMudou = true; redesenharEditor(focar);
 }
 
-function fecharEditor() {
-  rasc = null; store.view = 'treino'; store.treino = rascK; save(); render(); window.scrollTo(0, 0);
-}
-
 function salvarEditor() {
   const t = clonar(rasc), origEx = {};
-  TREINOS[rascK].blocos.forEach(b => b.exercicios.forEach(e => { origEx[e.id] = e; }));
+  (TREINOS[rascK] || { blocos: [] }).blocos.forEach(b => b.exercicios.forEach(e => { origEx[e.id] = e; }));
   const erro = (msg, sel) => { alert(msg); redesenharEditor(sel); };
+
+  t.titulo = (t.titulo || '').trim();
+  t.sigla = (t.sigla || '').trim();
+  t.subtitulo = (t.subtitulo || '').trim();
+  t.eyebrow = (t.eyebrow || '').trim();
+  if (!t.titulo) return erro('Dê um título ao treino (ex.: Treino C2).', '[data-f="titulo"]');
+  if (!t.sigla) return erro('Preencha o nome que aparece na aba do dia (ex.: C2).', '[data-f="sigla"]');
 
   t.blocos = t.blocos.filter(b => b.exercicios.length);
   if (!t.blocos.length) return erro('O treino precisa ter pelo menos um exercício.');
-  for (const [bi, b] of t.blocos.entries()) {
+  for (const b of t.blocos) {
     b.nome = (b.nome || '').trim() || 'Treino';
     if (!(b.sub || '').trim()) delete b.sub; else b.sub = b.sub.trim();
+    const bOrig = rasc.blocos.findIndex(x => x.exercicios.some(y => b.exercicios[0] && y.id === b.exercicios[0].id));
     for (const [ei, e] of b.exercicios.entries()) {
-      const bOrig = rasc.blocos.indexOf(rasc.blocos.find(x => x.exercicios.some(y => y.id === e.id)));
       const sel = `[data-b="${bOrig}"] [data-e="${ei}"]`;
       e.nome = (e.nome || '').trim();
       if (!e.nome) return erro(`Falta o nome de um exercício em "${b.nome}".`, sel + ' .ed-nome');
@@ -203,7 +303,8 @@ function salvarEditor() {
     }
   }
   (store.treinosEditados ||= {})[rascK] = t;
-  TREINOS[rascK] = clonar(t);
+  if (rascNovo) store.ordemTreinos = [...TODAS_CHAVES, rascK];
+  montarTreinos();
   fecharEditor();
 }
 
@@ -222,5 +323,4 @@ function iniciarEditor() {
     const b = ev.target.closest('[data-acao]');
     if (b && !b.disabled) acaoEditor(b.dataset.acao, b);
   });
-  $('editarBtn').addEventListener('click', () => abrirEditor(store.treino));
 }

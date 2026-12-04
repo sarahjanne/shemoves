@@ -1,13 +1,15 @@
 /* =========================================================
    CONFIGURAÇÕES (menu ☰ → Configurações)
-   Abas no topo da tela; por enquanto só "Backup":
+   Abas no topo da tela:
+   - Treinos: editar, criar, duplicar, reordenar e remover os dias (js/editor.js)
+   - Backup:
    - Fazer backup: gera o arquivo SHEMOVES-backup-AAAA-MM-DD.json (js/fotos.js)
-   - Restaurar backup: abre o seletor de arquivos e substitui os dados do aparelho
+     Restaurar backup: abre o seletor de arquivos e substitui os dados do aparelho
    Para criar uma aba nova: inclua em CFG_ABAS e escreva o conteúdo em abaConfig().
    ========================================================= */
 
 const BACKUP_TS = 'meusTreinos.ultimoBackup'; // quando foi o último backup feito neste aparelho (ms)
-const CFG_ABAS = [['backup', 'Backup']];
+const CFG_ABAS = [['treinos', 'Treinos'], ['backup', 'Backup']];
 
 const icBaixar = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const icSubir = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -26,6 +28,7 @@ function renderConfig() {
 }
 
 function abaConfig(aba) {
+  if (aba === 'treinos') return abaTreinos();
   if (aba !== 'backup') return '';
   // o que vai no arquivo
   const treinos = Object.values(store.porTreino || {}).reduce((a, t) => a + Object.values(t.semanas || {})
@@ -75,6 +78,8 @@ function iniciarConfig() {
   $('config').addEventListener('click', async ev => {
     const aba = ev.target.closest('[data-cfg]');
     if (aba) { store.cfgAba = aba.dataset.cfg; save(); renderConfig(); return; }
+    const dia = ev.target.closest('[data-dia-acao]');
+    if (dia) { if (!dia.disabled) acaoDia(dia.dataset.diaAcao, (dia.closest('[data-dia]') || {}).dataset?.dia); return; }
     const fazer = ev.target.closest('#bkFazer');
     if (fazer) {
       if (fazer.disabled) return;
