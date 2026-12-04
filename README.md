@@ -42,7 +42,7 @@ O botão ☰ no canto do topo abre o menu pela lateral esquerda. Para fechar, to
 
 - **Treino do dia**: a tela descrita acima.
 - **Relatório de cargas**:
-  - **Dias treinados**: lista por data de cada treino feito (treino, semana e séries concluídas), o total de dias e quantos treinos você completou no ciclo (de 24).
+  - **Dias treinados**: só entra o treino com **todas as séries marcadas**, na data em que você marcou a última. Abrir o treino, marcar só algumas séries ou anotar cargas não conta. Se desmarcar uma série depois, ele sai da lista até ser completado de novo. Mostra também o total de dias e quantos treinos você completou no ciclo.
   - **Progressão de carga**: escolha o treino (C1, B2, A2, C2) e veja um quadro por exercício no modelo do PDF da professora ("Série 1 – Carga: __ kg"), com uma coluna por semana (S1 a S6) e a **variação** entre a primeira e a última carga anotada. A carga fica **verde** quando subiu em relação à semana anterior e **rosa** quando desceu.
 
 A data do treino é gravada quando você marca uma série ou anota uma carga. O que foi registrado antes dessa função existir aparece como "sem data".

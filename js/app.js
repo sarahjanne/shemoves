@@ -56,10 +56,19 @@ function contagem(k, sem) {
   return { ok, tot };
 }
 
-// Guarda o dia em que você treinou (ao marcar uma série ou anotar uma carga).
-// Fica em semanas[n].datas, ex.: ['2026-12-02'].
+// Dia treinado = o dia em que TODAS as séries do treino foram marcadas.
+// Fica em semanas[n].concluido, ex.: '2026-12-02'. Desmarcar uma série tira a data;
+// completar de novo grava a data desse novo dia.
+// (semanas[n].datas é da versão antiga, quando qualquer série marcada contava: só serve
+//  para dar uma data aos treinos que já estavam completos antes desta mudança.)
 const hoje = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
-function registrarDia(d) { d.datas ||= []; const h = hoje(); if (!d.datas.includes(h)) d.datas.push(h); }
+const completo = (k, n) => { const c = contagem(k, n); return !!c.tot && c.ok === c.tot; };
+function atualizarConclusao(k, n) {
+  const d = (estadoDe(k).semanas[n] ||= { feito: {}, kg: {} });
+  if (completo(k, n)) d.concluido ||= hoje(); else delete d.concluido;
+}
+// data em que o treino da semana foi completado (ou a última data antiga, para dados de antes desta mudança)
+const dataConclusao = d => d.concluido || (d.datas && d.datas.length ? d.datas.slice().sort().pop() : null);
 
 // Tela aberta: 'treino' (padrão), 'relatorio', 'medidas' (js/medidas.js), 'nuvem' (js/nuvem.js), 'config' (js/configuracoes.js) ou 'editar' (js/editor.js)
 if (!['relatorio', 'medidas', 'nuvem', 'config', 'editar'].includes(store.view)) store.view = 'treino';
@@ -175,17 +184,16 @@ function renderRelatorio(paraPdf) {
   const k = store.relTreino, T = TREINOS[k], semanas = Array.from({ length: TOTAL_SEMANAS }, (_, i) => i + 1);
   const dadosSem = (kk, n) => estadoDe(kk).semanas[n] || {};
 
-  // 1) Dias treinados (todos os treinos)
-  const dias = {}; let semData = [];
+  // 1) Dias treinados: só conta o treino com TODAS as séries marcadas, no dia em que foi completado
+  const dias = {}; let semData = [], completos = 0;
   CHAVES.forEach(kk => semanas.forEach(n => {
-    const c = contagem(kk, n), dd = dadosSem(kk, n), temKg = Object.keys(dd.kg || {}).length;
-    if (!c.ok && !temKg) return;
-    const reg = { k: kk, n, ok: c.ok, tot: c.tot };
-    if (dd.datas && dd.datas.length) dd.datas.forEach(dt => (dias[dt] ||= []).push(reg)); else semData.push(reg);
+    if (!completo(kk, n)) return;
+    completos++;
+    const reg = { k: kk, n }, dt = dataConclusao(dadosSem(kk, n));
+    if (dt) (dias[dt] ||= []).push(reg); else semData.push(reg);
   }));
   const datas = Object.keys(dias).sort().reverse();
-  const completos = CHAVES.reduce((a, kk) => a + semanas.filter(n => { const c = contagem(kk, n); return c.tot && c.ok === c.tot; }).length, 0);
-  const linhaDia = r => `<span class="pill${r.ok === r.tot ? ' full' : ''}"><b>${esc(siglaDe(r.k))}</b> Sem ${r.n} · ${r.ok}/${r.tot}</span>`;
+  const linhaDia = r => `<span class="pill full"><b>${esc(siglaDe(r.k))}</b> Sem ${r.n} · ✓</span>`;
 
   let html = paraPdf
     ? `<div class="print-head"><div class="brand">SHE<b>MOVES</b></div><h1>Relatório de cargas</h1>
@@ -193,10 +201,10 @@ function renderRelatorio(paraPdf) {
     : '';
   html += `<section class="block"><h2>Dias treinados</h2>
     <div class="stats">
-      <div><b>${datas.length}</b><span>dias com treino registrado</span></div>
+      <div><b>${datas.length}</b><span>${datas.length === 1 ? 'dia treinado' : 'dias treinados'}</span></div>
       <div><b>${completos}<small>/${CHAVES.length * TOTAL_SEMANAS}</small></b><span>treinos completos no ciclo</span></div>
     </div>`;
-  if (!datas.length && !semData.length) html += '<p class="empty">Nenhum treino registrado ainda. Marque as séries e anote as cargas na tela de treino.</p>';
+  if (!datas.length && !semData.length) html += '<p class="empty">Nenhum treino completo ainda. O dia aparece aqui quando você marca todas as séries de um treino.</p>';
   else html += `<ul class="daylist">${datas.map(dt => `<li><span class="dt">${fmtData(dt)}</span><span>${dias[dt].map(linhaDia).join('')}</span></li>`).join('')}
       ${semData.length ? `<li><span class="dt">sem data</span><span>${semData.map(linhaDia).join('')}</span></li>` : ''}</ul>`;
   html += '</section>';
@@ -297,7 +305,8 @@ document.addEventListener('click', ev => {
   const c = ev.target.closest('.chk');
   if (c) {
     const d = semanaDados(store.semana), k = c.dataset.k;
-    if (d.feito[k]) delete d.feito[k]; else { d.feito[k] = true; registrarDia(d); }
+    if (d.feito[k]) delete d.feito[k]; else d.feito[k] = true;
+    atualizarConclusao(store.treino, store.semana);
     save();
     const e = acharExercicio(c.dataset.ex);
     if (d.feito[k] && e.descanso) iniciarTimer(e.descanso, e.nome);
@@ -308,7 +317,7 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => {
   const i = ev.target.closest('[data-kg]'); if (!i) return;
   const d = semanaDados(store.semana), v = i.value.trim().replace(',', '.');
-  if (v) { d.kg[i.dataset.kg] = v; registrarDia(d); } else delete d.kg[i.dataset.kg];
+  if (v) d.kg[i.dataset.kg] = v; else delete d.kg[i.dataset.kg];
   save();
 });
 
